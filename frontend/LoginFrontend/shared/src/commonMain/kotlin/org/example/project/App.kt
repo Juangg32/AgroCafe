@@ -13,8 +13,12 @@ enum class Screen {
     LOGIN,
     REGISTER,
     DASHBOARD,
-    SCANNER
+    SCANNER,
+    AGRONOMIC_CAPTURE,
+    MICRO_LOTS,
+    NOTIFICATIONS
 }
+
 @Composable
 fun App() {
     var currentScreen by remember { mutableStateOf(Screen.LOGIN) }
@@ -22,7 +26,7 @@ fun App() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     var currentUsername by remember { mutableStateOf("Juan Pérez") }
-    var currentUserRole by remember { mutableStateOf("Productor") }
+    var currentUserRole by remember { mutableStateOf("Propietario") }
 
     // Sensor / Estado para modo nocturno automático y manual
     var isDarkMode by remember { mutableStateOf(false) }
@@ -55,7 +59,7 @@ fun App() {
                             isLoading = false
                             if (response.success) {
                                 currentUsername = response.username ?: username
-                                currentUserRole = response.role ?: "Productor"
+                                currentUserRole = response.role ?: "Propietario"
                                 currentScreen = Screen.DASHBOARD
                             } else {
                                 errorMessage = response.message
@@ -79,7 +83,7 @@ fun App() {
                     onDemoLoginClick = {
                         val response = AuthService.getDemoLoginResponse(currentUsername, currentUserRole)
                         currentUsername = response.username ?: "Juan Pérez"
-                        currentUserRole = response.role ?: "Productor"
+                        currentUserRole = response.role ?: "Propietario"
                         errorMessage = null
                         currentScreen = Screen.DASHBOARD
                     },
@@ -132,9 +136,18 @@ fun App() {
                             onError = {}
                         )
                     },
+                    onOpenAgronomicCapture = {
+                        currentScreen = Screen.AGRONOMIC_CAPTURE
+                    },
+                    onOpenMicroLots = {
+                        currentScreen = Screen.MICRO_LOTS
+                    },
+                    onOpenNotifications = {
+                        currentScreen = Screen.NOTIFICATIONS
+                    },
                     onLogout = {
                         currentUsername = ""
-                        currentUserRole = "Productor"
+                        currentUserRole = "Propietario"
                         errorMessage = null
                         currentScreen = Screen.LOGIN
                     }
@@ -145,8 +158,24 @@ fun App() {
                         currentScreen = Screen.DASHBOARD
                     }
                 )
+
+                Screen.AGRONOMIC_CAPTURE -> AgronomicCaptureScreen(
+                    username = currentUsername,
+                    isDarkMode = isDarkMode,
+                    onBack = { currentScreen = Screen.DASHBOARD },
+                    onSubmitSuccess = { currentScreen = Screen.DASHBOARD }
+                )
+
+                Screen.MICRO_LOTS -> MicroLotsScreen(
+                    isDarkMode = isDarkMode,
+                    onBack = { currentScreen = Screen.DASHBOARD }
+                )
+
+                Screen.NOTIFICATIONS -> NotificationsScreen(
+                    isDarkMode = isDarkMode,
+                    onBack = { currentScreen = Screen.DASHBOARD }
+                )
             }
         }
     }
 }
-//Hola Mundo, Soy juan

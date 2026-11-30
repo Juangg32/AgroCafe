@@ -36,6 +36,9 @@ fun DashboardScreen(
     onToggleTheme: () -> Unit,
     onOpenScanner: () -> Unit,
     onTriggerBiometrics: () -> Unit,
+    onOpenAgronomicCapture: () -> Unit,
+    onOpenMicroLots: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onLogout: () -> Unit
 ) {
     val roleBadge = when (role) {
@@ -146,7 +149,7 @@ fun DashboardScreen(
 
             // Quick Actions Title
             Text(
-                text = "Acciones Principales & Sensores",
+                text = "Acciones Principales & Módulos",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -248,6 +251,78 @@ fun DashboardScreen(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Agronomic Capture Card (RN-M-02)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(20.dp))
+                    .clickable { onOpenAgronomicCapture() },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = cardBg)
+            ) {
+                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(DeepCoffeeGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Text(text = "📝", fontSize = 26.sp)
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Registro Agronómico", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                        Text(text = "Formulario de cosecha, humedad y altitud (RN-M-02)", fontSize = 12.sp, color = mutedColor)
+                    }
+                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = DeepCoffeeGreen)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Micro-lotes Card (RN-M-06)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(20.dp))
+                    .clickable { onOpenMicroLots() },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = cardBg)
+            ) {
+                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(CoffeeAmber.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Text(text = "📦", fontSize = 26.sp)
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Consulta de Micro-lotes", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                        Text(text = "Ver estado de lotes en secado y recepción (RN-M-06)", fontSize = 12.sp, color = mutedColor)
+                    }
+                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = CoffeeAmber)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Notifications Card (RN-M-08)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(20.dp))
+                    .clickable { onOpenNotifications() },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = cardBg)
+            ) {
+                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(BrightForestGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Text(text = "🔔", fontSize = 26.sp)
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Centro de Notificaciones & Clima", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                        Text(text = "Alertas de lluvia y avisos agrícolas (RN-M-08)", fontSize = 12.sp, color = mutedColor)
+                    }
+                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = BrightForestGreen)
                 }
             }
 
