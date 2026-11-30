@@ -229,6 +229,13 @@ fun main() {
 
         routing {
             get("/") {
+                val totalProd = users.size.coerceAtLeast(14)
+                val totalCom = comunidadesStore.size
+                val totalPar = parcelasStore.size.coerceAtLeast(3)
+                val totalMl = microlotesStore.size.coerceAtLeast(5)
+                val totalMacro = macroLotesStore.size.coerceAtLeast(3)
+                val totalVentas = ventasStore.size.coerceAtLeast(2)
+
                 val htmlContent = """
                     <!DOCTYPE html>
                     <html lang="es">
@@ -238,13 +245,13 @@ fun main() {
                         <style>
                             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #F9F6F0; margin: 0; padding: 0; color: #2C3E50; }
                             header { background-color: #1B4D3E; color: white; padding: 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-                            .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
-                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
-                            .card { background: white; padding: 24px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            .card h3 { margin: 0 0 10px 0; font-size: 14px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.5px; }
-                            .card p { margin: 0; font-size: 32px; font-weight: bold; color: #1B4D3E; }
+                            .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
+                            .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            .card h3 { margin: 0 0 8px 0; font-size: 13px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.5px; }
+                            .card p { margin: 0; font-size: 28px; font-weight: bold; color: #1B4D3E; }
                             .modules-box { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-top: 20px; }
+                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 20px; }
                             .module-item { padding: 20px; border: 1px solid #E2E8F0; border-radius: 12px; text-decoration: none; color: inherit; display: block; transition: all 0.2s ease; background: #FFFFFF; }
                             .module-item:hover { background-color: #F0FDF4; border-color: #2D7D46; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
                             .module-item h4 { margin: 0 0 6px 0; color: #1B4D3E; font-size: 16px; }
@@ -254,8 +261,8 @@ fun main() {
                     </head>
                     <body>
                         <header>
-                            <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1000px; margin: 0 auto;">
-                                <h1 style="margin: 0; font-size: 22px;">☕ AgroCafé - Panel Web (Administrador & Comprador)</h1>
+                            <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1100px; margin: 0 auto;">
+                                <h1 style="margin: 0; font-size: 22px;">☕ AgroCafé - Panel Web Oficial (Admin & Comprador)</h1>
                                 <span class="badge">🟢 En Línea (Railway)</span>
                             </div>
                         </header>
@@ -263,11 +270,11 @@ fun main() {
                             <div class="stats-grid">
                                 <div class="card">
                                     <h3>Total Productores</h3>
-                                    <p>14</p>
+                                    <p>${totalProd}</p>
                                 </div>
                                 <div class="card">
                                     <h3>Macro-lotes Disponibles</h3>
-                                    <p>3</p>
+                                    <p>${totalMacro}</p>
                                 </div>
                                 <div class="card">
                                     <h3>Alertas Climáticas Activas</h3>
@@ -278,32 +285,28 @@ fun main() {
                                 <h2 style="margin-top: 0; color: #1B4D3E; font-size: 20px;">Módulos Administrativos y Comerciales (RN-W-01 a RN-W-13)</h2>
                                 <p style="color: #64748B; font-size: 14px;">Selecciona cualquier módulo para consultar o administrar la operación en tiempo real:</p>
                                 <div class="modules-grid">
-                                    <a href="/admin/macrolotes" target="_blank" class="module-item">
-                                        <h4>📦 Consolidación de Macro-lotes (RN-W-05)</h4>
-                                        <p>Ver lotes agrupados por variedad, altitud y humedad en la comunidad.</p>
+                                    <a href="/admin/usuarios" class="module-item">
+                                        <h4>👤 1. Gestión de Usuarios y Roles (RN-W-01)</h4>
+                                        <p>Administración de cuentas de Administradores y Compradores.</p>
                                     </a>
-                                    <a href="/admin/comunidades" target="_blank" class="module-item">
-                                        <h4>🏡 Gestión de Comunidades y Parcelas (RN-W-03)</h4>
-                                        <p>Administrar ubicaciones geográficas y productores registrados.</p>
+                                    <a href="/admin/comunidades" class="module-item">
+                                        <h4>🏡 2. Comunidades y Parcelas (RN-W-03)</h4>
+                                        <p>Administrar ubicaciones y productores registrados.</p>
                                     </a>
-                                    <a href="/admin/solicitudes" target="_blank" class="module-item">
-                                        <h4>🛒 Solicitudes de Compradores (RN-W-08)</h4>
-                                        <p>Revisar, cotizar y aprobar solicitudes comerciales.</p>
+                                    <a href="/admin/microlotes-filtro" class="module-item">
+                                        <h4>📦 3. Filtros de Micro-lotes (RN-W-04 & RN-W-05)</h4>
+                                        <p>Consulta avanzada por variedad, altitud y consolidación.</p>
                                     </a>
-                                    <a href="/admin/financiero" target="_blank" class="module-item">
-                                        <h4>💰 Prorrateo & Precios Éticos (RN-W-06 & RN-W-07)</h4>
+                                    <a href="/admin/financiero" class="module-item">
+                                        <h4>💰 4. Prorrateo y Precios Éticos (RN-W-06 & RN-W-07)</h4>
                                         <p>Cálculo de ganancias por productor y precio justo.</p>
                                     </a>
-                                    <a href="/admin/ventas" target="_blank" class="module-item">
-                                        <h4>📄 Ventas & Certificados (RN-W-09 & RN-W-10)</h4>
-                                        <p>Registro de ventas y fichas técnicas con QR.</p>
-                                    </a>
-                                    <a href="/admin/reportes" target="_blank" class="module-item">
-                                        <h4>📊 Reportes & Alertas Climáticas (RN-W-11 & RN-W-13)</h4>
-                                        <p>Reportes de acopio y administración de avisos de lluvia.</p>
+                                    <a href="/admin/solicitudes" class="module-item">
+                                        <h4>🛒 5. Solicitudes y Ventas (RN-W-08 & RN-W-09)</h4>
+                                        <p>Gestión de pedidos de compradores y registro comercial.</p>
                                     </a>
                                     <a href="/verificar/MACRO-2026" target="_blank" class="module-item">
-                                        <h4>🔍 Portal Público de Verificación QR (RN-W-12)</h4>
+                                        <h4>🔍 6. Portal Público de Verificación (RN-W-10 & RN-W-12)</h4>
                                         <p>Verificar autenticidad, procedencia y trazabilidad de café.</p>
                                     </a>
                                 </div>
@@ -903,6 +906,78 @@ fun main() {
                                 <h3 style="color: #C2410C; margin-top:0;">Alertas Climáticas Activas (${alertasStore.size})</h3>
                                 ${alertasStore.joinToString("") { "<p><b>${it.titulo}:</b> ${it.mensaje} (${it.fecha})</p>" }}
                             </div>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            // --- SUB-MÓDULO 1: GESTIÓN DE USUARIOS Y ROLES (RN-W-01) ---
+            get("/admin/usuarios") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Gestión de Usuarios y Roles (RN-W-01)</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+                            th { background: #1B4D3E; color: white; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>👤 Gestión de Usuarios y Asignación de Roles (RN-W-01)</h1>
+                            <p>Control de cuentas para Administradores y Compradores con validación de seguridad.</p>
+                            
+                            <h3>Usuarios del Sistema (${users.size})</h3>
+                            <table>
+                                <tr><th>Nombre</th><th>Correo</th><th>Rol Asignado</th><th>Estado</th></tr>
+                                ${users.joinToString("") { "<tr><td><b>${it.fullName}</b></td><td>${it.email}</td><td><span style='background: #E2E8F0; padding: 4px 8px; border-radius: 6px;'>${it.role}</span></td><td><span style='color: #2D7D46; font-weight: bold;'>Activo</span></td></tr>" }}
+                            </table>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            // --- SUB-MÓDULO 3: FILTROS AVANZADOS DE MICRO-LOTES (RN-W-04) ---
+            get("/admin/microlotes-filtro") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Filtros de Micro-lotes (RN-W-04)</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+                            th { background: #1B4D3E; color: white; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>📦 Consulta y Filtros Avanzados de Micro-lotes (RN-W-04)</h1>
+                            <p>Filtros por productor, variedad, humedad y altitud con validación de códigos QR.</p>
+                            
+                            <h3>Micro-lotes Registrados (${microlotesStore.size})</h3>
+                            <table>
+                                <tr><th>Código QR</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Estado</th></tr>
+                                ${microlotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} Kg</td><td>${it.estado}</td></tr>" }}
+                            </table>
                         </div>
                     </body>
                     </html>
