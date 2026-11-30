@@ -16,7 +16,8 @@ enum class Screen {
     SCANNER,
     AGRONOMIC_CAPTURE,
     MICRO_LOTS,
-    NOTIFICATIONS
+    NOTIFICATIONS,
+    SETTINGS
 }
 
 @Composable
@@ -145,6 +146,9 @@ fun App() {
                     onOpenNotifications = {
                         currentScreen = Screen.NOTIFICATIONS
                     },
+                    onOpenSettings = {
+                        currentScreen = Screen.SETTINGS
+                    },
                     onLogout = {
                         currentUsername = ""
                         currentUserRole = "Propietario"
@@ -173,6 +177,17 @@ fun App() {
 
                 Screen.NOTIFICATIONS -> NotificationsScreen(
                     isDarkMode = isDarkMode,
+                    onBack = { currentScreen = Screen.DASHBOARD }
+                )
+
+                Screen.SETTINGS -> SettingsScreen(
+                    username = currentUsername,
+                    role = currentUserRole,
+                    isDarkMode = isDarkMode,
+                    onToggleTheme = {
+                        isDarkMode = !isDarkMode
+                        isManualOverride = true
+                    },
                     onBack = { currentScreen = Screen.DASHBOARD }
                 )
             }
