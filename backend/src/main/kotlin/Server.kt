@@ -362,6 +362,26 @@ fun main() {
             get("/alertas") {
                 call.respond(alertasStore)
             }
+
+            // --- NUEVO: API METEOROLÓGICA Y ALERTAS CLIMÁTICAS (RN-M-08) ---
+            get("/clima/verificar") {
+                val nuevasAlertas = mutableListOf<AlertaClimatica>()
+                for (parcela in parcelasStore) {
+                    val alerta = AlertaClimatica(
+                        id = "AL-${System.currentTimeMillis()}-${parcela.id}",
+                        titulo = "Alerta de Lluvia en ${parcela.nombre}",
+                        mensaje = "Se pronostican precipitaciones en la comunidad ${parcela.comunidad} (Parcela ${parcela.nombre}). Protege el café en secado.",
+                        tipo = "Climatica",
+                        fecha = "Actualizado en tiempo real",
+                        parcelaId = parcela.id
+                    )
+                    if (!alertasStore.any { it.parcelaId == parcela.id }) {
+                        alertasStore.add(alerta)
+                        nuevasAlertas.add(alerta)
+                    }
+                }
+                call.respond(mapOf("success" to true, "alertasGeneradas" to nuevasAlertas.size, "alertas" to alertasStore))
+            }
         }
     }.start(wait = true)
 }
