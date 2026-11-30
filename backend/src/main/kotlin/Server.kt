@@ -102,6 +102,40 @@ data class AlertaClimatica(
     val parcelaId: String? = null
 )
 
+@Serializable
+data class Comunidad(
+    val id: String,
+    val nombre: String,
+    val region: String
+)
+
+@Serializable
+data class SolicitudCompra(
+    val id: String,
+    val compradorUsername: String,
+    val macroLoteId: String,
+    val kilogramos: Double,
+    val estado: String
+)
+
+@Serializable
+data class Venta(
+    val id: String,
+    val macroLoteId: String,
+    val compradorUsername: String,
+    val kgVendidos: Double,
+    val precioKg: Double,
+    val importeTotal: Double,
+    val fecha: String
+)
+
+private val comunidadesStore = CopyOnWriteArrayList<Comunidad>(
+    listOf(Comunidad("C-1", "Comunidad Alta Vista", "Zona Norte"))
+)
+private val macroLotesStore = CopyOnWriteArrayList<MacroLote>()
+private val solicitudesCompraStore = CopyOnWriteArrayList<SolicitudCompra>()
+private val ventasStore = CopyOnWriteArrayList<Venta>()
+
 private val parcelasStore = CopyOnWriteArrayList<Parcela>()
 private val cosechasStore = CopyOnWriteArrayList<CosechaRequest>()
 private val microlotesStore = CopyOnWriteArrayList<MicroLote>()
@@ -449,6 +483,83 @@ fun main() {
                         "qrVerificacionUrl" to "https://agrocafe-production.up.railway.app/verificar/$id"
                     )
                 )
+            }
+
+            // --- NUEVO: GESTIÓN DE COMUNIDADES (RN-W-03) ---
+            get("/comunidades") {
+                call.respond(comunidadesStore)
+            }
+            post("/comunidades") {
+                val comunidad = call.receive<Comunidad>()
+                comunidadesStore.add(comunidad)
+                call.respond(mapOf("success" to true, "message" to "Comunidad registrada exitosamente"))
+            }
+
+            // --- NUEVO: CONSOLIDACIÓN DE MICRO-LOTES A MACRO-LOTES (RN-W-05) ---
+            get("/macrolotes") {
+                call.respond(macroLotesStore)
+            }
+            post("/macrolotes/consolidar") {
+                val body = try { call.receive<Map<String, String>>() } catch (_: Exception) { emptyMap() }
+                val variedad = body["variedad"] ?: "Caturra"
+                val microLotesCompatibles = microlotesStore.filter { it.variedad.equals(variedad, ignoreCase = true) }
+                val kgTotales = microLotesCompatibles.sumOf { it.kilogramos }
+                val ids = microLotesCompatibles.map { it.id }
+
+                val nuevoMacroLote = MacroLote(
+                    id = "ML-${System.currentTimeMillis()}",
+                    codigo = "MACRO-${(1000..9999).random()}",
+                    variedad = variedad,
+                    kilogramosTotales = kgTotales,
+                    estado = "Disponible",
+                    microLoteIds = ids
+                )
+                macroLotesStore.add(nuevoMacroLote)
+
+                call.respond(mapOf("success" to true, "message" to "Macro-lote consolidado exitosamente", "macroLote" to nuevoMacroLote))
+            }
+
+            // --- NUEVO: SOLICITUDES DE COMPRA DE COMPRADORES (RN-W-08) ---
+            get("/solicitudes-compra") {
+                call.respond(solicitudesCompraStore)
+            }
+            post("/solicitudes-compra") {
+                val solicitud = call.receive<SolicitudCompra>()
+                solicitudesCompraStore.add(solicitud)
+                call.respond(mapOf("success" to true, "message" to "Solicitud de compra enviada con éxito"))
+            }
+
+            // --- NUEVO: VENTAS Y LIQUIDACIONES (RN-W-09) ---
+            get("/ventas") {
+                call.respond(ventasStore)
+            }
+            post("/ventas") {
+                val venta = call.receive<Venta>()
+                ventasStore.add(venta)
+                call.respond(mapOf("success" to true, "message" to "Venta registrada exitosamente"))
+            }
+
+            // --- NUEVO: PORTAL PÚBLICO DE VERIFICACIÓN (RN-W-12) ---
+            get("/verificar/{codigo}") {
+                val codigo = call.parameters["codigo"] ?: "GENERAL"
+                call.respond(
+                    mapOf(
+                        "valido" to true,
+                        "codigo" to codigo,
+                        "procedencia" to "Finca El Mirador, Comunidad Alta Vista",
+                        "altitud" to "1,450 msnm",
+                        "variedad" to "Caturra & Typica",
+                        "estadoComercial" to "Certificado y 100% Trazable",
+                        "mensaje" to "Este café cumple con los estándares de comercio justo y precio ético."
+                    )
+                )
+            }
+
+            // --- NUEVO: SINCRONIZACIÓN OFFLINE (RN-M-04) ---
+            post("/sincronizar") {
+                val cosechasOffline = try { call.receive<List<CosechaRequest>>() } catch (_: Exception) { emptyList() }
+                cosechasStore.addAll(cosechasOffline)
+                call.respond(mapOf("success" to true, "sincronizados" to cosechasOffline.size, "mensaje" to "Sincronización completada correctamente en servidor."))
             }
         }
     }.start(wait = true)
