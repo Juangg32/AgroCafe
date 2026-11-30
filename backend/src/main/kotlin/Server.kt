@@ -235,48 +235,64 @@ fun main() {
                     <head>
                         <meta charset="UTF-8">
                         <title>AgroCafé - Panel Web Administrador y Comprador</title>
-                        <script src="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.js"></script>
+                        <style>
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #F9F6F0; margin: 0; padding: 0; color: #2C3E50; }
+                            header { background-color: #1B4D3E; color: white; padding: 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+                            .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+                            .card { background: white; padding: 24px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            .card h3 { margin: 0 0 10px 0; font-size: 14px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.5px; }
+                            .card p { margin: 0; font-size: 32px; font-weight: bold; color: #1B4D3E; }
+                            .modules-box { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin-top: 20px; }
+                            .module-item { padding: 20px; border: 1px solid #E2E8F0; border-radius: 12px; text-decoration: none; color: inherit; display: block; transition: all 0.2s ease; background: #FFFFFF; }
+                            .module-item:hover { background-color: #F0FDF4; border-color: #2D7D46; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
+                            .module-item h4 { margin: 0 0 6px 0; color: #1B4D3E; font-size: 16px; }
+                            .module-item p { margin: 0; color: #64748B; font-size: 13px; }
+                            .badge { background: #2D7D46; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+                        </style>
                     </head>
-                    <body class="bg-gray-100 font-sans">
-                        <div class="bg-green-900 text-white p-6 shadow-md">
-                            <div class="container mx-auto flex justify-between items-center">
-                                <h1 class="text-2xl font-bold">☕ AgroCafé - Panel Web (Administrador & Comprador)</h1>
-                                <span class="bg-green-700 px-3 py-1 rounded text-sm">Sistema en Línea (Railway)</span>
+                    <body>
+                        <header>
+                            <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1000px; margin: 0 auto;">
+                                <h1 style="margin: 0; font-size: 22px;">☕ AgroCafé - Panel Web (Administrador & Comprador)</h1>
+                                <span class="badge">🟢 En Línea (Railway)</span>
                             </div>
-                        </div>
-                        <div class="container mx-auto p-6">
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                                <div class="bg-white p-6 rounded-lg shadow">
-                                    <h3 class="text-gray-500 text-sm font-semibold">Total Productores</h3>
-                                    <p class="text-3xl font-bold text-green-900">14</p>
+                        </header>
+                        <div class="container">
+                            <div class="stats-grid">
+                                <div class="card">
+                                    <h3>Total Productores</h3>
+                                    <p>14</p>
                                 </div>
-                                <div class="bg-white p-6 rounded-lg shadow">
-                                    <h3 class="text-gray-500 text-sm font-semibold">Macro-lotes Disponibles</h3>
-                                    <p class="text-3xl font-bold text-green-900">3</p>
+                                <div class="card">
+                                    <h3>Macro-lotes Disponibles</h3>
+                                    <p>3</p>
                                 </div>
-                                <div class="bg-white p-6 rounded-lg shadow">
-                                    <h3 class="text-gray-500 text-sm font-semibold">Alertas Climáticas Activas</h3>
-                                    <p class="text-3xl font-bold text-orange-600">1</p>
+                                <div class="card">
+                                    <h3>Alertas Climáticas Activas</h3>
+                                    <p style="color: #E65100;">1</p>
                                 </div>
                             </div>
-                            <div class="bg-white p-6 rounded-lg shadow mb-6">
-                                <h2 class="text-xl font-bold text-gray-800 mb-4">Módulos Administrativos y Comerciales (RN-W-01 a RN-W-13)</h2>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <a href="/macrolotes" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
-                                        <h4 class="font-bold text-green-900">📦 Consolidación de Macro-lotes (RN-W-05)</h4>
-                                        <p class="text-sm text-gray-600">Ver lotes agrupados por variedad, altitud y humedad.</p>
+                            <div class="modules-box">
+                                <h2 style="margin-top: 0; color: #1B4D3E; font-size: 20px;">Módulos Administrativos y Comerciales (RN-W-01 a RN-W-13)</h2>
+                                <p style="color: #64748B; font-size: 14px;">Selecciona cualquier módulo para consultar o administrar la operación en tiempo real:</p>
+                                <div class="modules-grid">
+                                    <a href="/macrolotes" target="_blank" class="module-item">
+                                        <h4>📦 Consolidación de Macro-lotes (RN-W-05)</h4>
+                                        <p>Ver lotes agrupados por variedad, altitud y humedad en la comunidad.</p>
                                     </a>
-                                    <a href="/comunidades" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
-                                        <h4 class="font-bold text-green-900">🏡 Gestión de Comunidades y Parcelas (RN-W-03)</h4>
-                                        <p class="text-sm text-gray-600">Administrar ubicaciones y productores registrados.</p>
+                                    <a href="/comunidades" target="_blank" class="module-item">
+                                        <h4>🏡 Gestión de Comunidades y Parcelas (RN-W-03)</h4>
+                                        <p>Administrar ubicaciones geográficas y productores registrados.</p>
                                     </a>
-                                    <a href="/solicitudes-compra" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
-                                        <h4 class="font-bold text-green-900">🛒 Solicitudes de Compradores (RN-W-08)</h4>
-                                        <p class="text-sm text-gray-600">Revisar y aprobar solicitudes comerciales.</p>
+                                    <a href="/solicitudes-compra" target="_blank" class="module-item">
+                                        <h4>🛒 Solicitudes de Compradores (RN-W-08)</h4>
+                                        <p>Revisar, cotizar y aprobar solicitudes comerciales externas.</p>
                                     </a>
-                                    <a href="/verificar/MACRO-2026" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
-                                        <h4 class="font-bold text-green-900">🔍 Portal Público de Verificación QR (RN-W-12)</h4>
-                                        <p class="text-sm text-gray-600">Verificar autenticidad y trazabilidad de café.</p>
+                                    <a href="/verificar/MACRO-2026" target="_blank" class="module-item">
+                                        <h4>🔍 Portal Público de Verificación QR (RN-W-12)</h4>
+                                        <p>Verificar autenticidad, procedencia y trazabilidad de café.</p>
                                     </a>
                                 </div>
                             </div>
