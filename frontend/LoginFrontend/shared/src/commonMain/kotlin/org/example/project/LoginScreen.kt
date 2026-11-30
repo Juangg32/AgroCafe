@@ -68,7 +68,7 @@ fun LoginScreen(
                         WarmBackground
                     ),
                     startY = 0f,
-                    endY = 600f
+                    endY = 1000f
                 )
             )
     ) {
@@ -108,8 +108,8 @@ fun LoginScreen(
             Text(
                 text = "Finca Ofelia & Trazabilidad",
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.85f)
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFFFD54F)
             )
 
             Spacer(modifier = Modifier.height(26.dp))
