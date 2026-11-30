@@ -48,6 +48,8 @@ fun DashboardScreen(
         else -> "🛡️ $role"
     }
 
+    val displayName = if (username.isNotBlank()) username else "Productor"
+
     // Colores dinámicos para Modo Claro y Modo Oscuro
     val bgColors = if (isDarkMode) {
         listOf(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF090D16))
@@ -84,7 +86,10 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(54.dp)
@@ -98,10 +103,11 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
                         Text(
-                            text = "¡Hola, $username!",
-                            fontSize = 20.sp,
+                            text = "¡Hola, $displayName!",
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1
                         )
                         Surface(
                             color = CoffeeAmber,
@@ -134,43 +140,49 @@ fun DashboardScreen(
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     IconButton(
                         onClick = onOpenSettings,
                         modifier = Modifier
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.2f))
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Configuración",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
 
                     IconButton(
                         onClick = onToggleTheme,
                         modifier = Modifier
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.2f))
                     ) {
-                        Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 18.sp)
+                        Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 15.sp)
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
 
                     IconButton(
                         onClick = onLogout,
                         modifier = Modifier
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.2f))
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                             contentDescription = "Cerrar Sesión",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
