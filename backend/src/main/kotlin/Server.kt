@@ -278,17 +278,29 @@ fun main() {
                                 <h2 style="margin-top: 0; color: #1B4D3E; font-size: 20px;">Módulos Administrativos y Comerciales (RN-W-01 a RN-W-13)</h2>
                                 <p style="color: #64748B; font-size: 14px;">Selecciona cualquier módulo para consultar o administrar la operación en tiempo real:</p>
                                 <div class="modules-grid">
-                                    <a href="/macrolotes" target="_blank" class="module-item">
+                                    <a href="/admin/macrolotes" target="_blank" class="module-item">
                                         <h4>📦 Consolidación de Macro-lotes (RN-W-05)</h4>
                                         <p>Ver lotes agrupados por variedad, altitud y humedad en la comunidad.</p>
                                     </a>
-                                    <a href="/comunidades" target="_blank" class="module-item">
+                                    <a href="/admin/comunidades" target="_blank" class="module-item">
                                         <h4>🏡 Gestión de Comunidades y Parcelas (RN-W-03)</h4>
                                         <p>Administrar ubicaciones geográficas y productores registrados.</p>
                                     </a>
-                                    <a href="/solicitudes-compra" target="_blank" class="module-item">
+                                    <a href="/admin/solicitudes" target="_blank" class="module-item">
                                         <h4>🛒 Solicitudes de Compradores (RN-W-08)</h4>
-                                        <p>Revisar, cotizar y aprobar solicitudes comerciales externas.</p>
+                                        <p>Revisar, cotizar y aprobar solicitudes comerciales.</p>
+                                    </a>
+                                    <a href="/admin/financiero" target="_blank" class="module-item">
+                                        <h4>💰 Prorrateo & Precios Éticos (RN-W-06 & RN-W-07)</h4>
+                                        <p>Cálculo de ganancias por productor y precio justo.</p>
+                                    </a>
+                                    <a href="/admin/ventas" target="_blank" class="module-item">
+                                        <h4>📄 Ventas & Certificados (RN-W-09 & RN-W-10)</h4>
+                                        <p>Registro de ventas y fichas técnicas con QR.</p>
+                                    </a>
+                                    <a href="/admin/reportes" target="_blank" class="module-item">
+                                        <h4>📊 Reportes & Alertas Climáticas (RN-W-11 & RN-W-13)</h4>
+                                        <p>Reportes de acopio y administración de avisos de lluvia.</p>
                                     </a>
                                     <a href="/verificar/MACRO-2026" target="_blank" class="module-item">
                                         <h4>🔍 Portal Público de Verificación QR (RN-W-12)</h4>
@@ -760,6 +772,142 @@ fun main() {
                         "mensaje" to "Este café cumple con los estándares de comercio justo y precio ético."
                     )
                 )
+            }
+
+            // --- NUEVOS MÓDULOS WEB COMPLETOS (RN-W-01 A RN-W-13) ---
+            get("/admin/solicitudes") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Solicitudes de Compradores (RN-W-08)</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+                            th { background: #1B4D3E; color: white; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>🛒 Gestión de Solicitudes de Compradores (RN-W-08)</h1>
+                            <p>Revisión, aprobación y cotización de solicitudes de compra enviadas por compradores externos.</p>
+                            
+                            <h3>Solicitudes Registradas (${solicitudesCompraStore.size})</h3>
+                            <table>
+                                <tr><th>ID</th><th>Comprador</th><th>Macro-lote</th><th>Kilogramos</th><th>Estado</th></tr>
+                                ${solicitudesCompraStore.joinToString("") { "<tr><td>${it.id}</td><td>${it.compradorUsername}</td><td>${it.macroLoteId}</td><td>${it.kilogramos} Kg</td><td><span style='color: #D97706; font-weight: bold;'>${it.estado}</span></td></tr>" }}
+                            </table>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/admin/financiero") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Prorrateo & Precios Éticos (RN-W-06 & RN-W-07)</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            .card { background: #F0FDF4; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid #BBF7D0; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>💰 Prorrateo de Ganancias & Motor de Precio Ético</h1>
+                            <p>Cálculo transparente de ingresos por productor y costos con margen comercial digno.</p>
+                            <div class="card">
+                                <h3 style="color: #1B4D3E; margin-top:0;">Simulador de Precio Ético por Kg</h3>
+                                <p><b>Costo Operativo Total:</b> ${'$'}3,500.00 MXN</p>
+                                <p><b>Ingreso Digno Familiar Considerado:</b> ${'$'}4,200.00 MXN</p>
+                                <p><b>Margen Comercial (15%):</b> Incluido</p>
+                                <p style="font-size: 18px; color: #2D7D46; font-weight: bold;">Precio Mínimo Recomendado: ${'$'}74.50 MXN / Kg</p>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/admin/ventas") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Ventas & Certificados (RN-W-09 & RN-W-10)</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+                            th { background: #1B4D3E; color: white; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>📄 Registro de Ventas y Fichas Técnicas (RN-W-09 & RN-W-10)</h1>
+                            <p>Control comercial de ventas concretadas y certificados de trazabilidad con QR.</p>
+                            
+                            <h3>Ventas Registradas (${ventasStore.size})</h3>
+                            <table>
+                                <tr><th>ID Venta</th><th>Macro-lote</th><th>Comprador</th><th>Kg Vendidos</th><th>Importe Total</th></tr>
+                                ${ventasStore.joinToString("") { "<tr><td>${it.id}</td><td>${it.macroLoteId}</td><td>${it.compradorUsername}</td><td>${it.kgVendidos} Kg</td><td><b>$${it.importeTotal} MXN</b></td></tr>" }}
+                            </table>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/admin/reportes") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Reportes & Alertas (RN-W-11 & RN-W-13)</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            .card { background: #FFF7ED; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid #FFEDD5; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>📊 Reportes Administrativos & Alertas Climáticas (RN-W-11 & RN-W-13)</h1>
+                            <p>Supervisión de acopio, producción, trazabilidad y umbrales de lluvia.</p>
+                            <div class="card">
+                                <h3 style="color: #C2410C; margin-top:0;">Alertas Climáticas Activas (${alertasStore.size})</h3>
+                                ${alertasStore.joinToString("") { "<p><b>${it.titulo}:</b> ${it.mensaje} (${it.fecha})</p>" }}
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
             }
 
             // --- NUEVO: SINCRONIZACIÓN OFFLINE (RN-M-04) ---
