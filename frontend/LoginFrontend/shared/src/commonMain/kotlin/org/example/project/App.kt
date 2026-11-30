@@ -33,6 +33,9 @@ fun App() {
     var isDarkMode by remember { mutableStateOf(false) }
     var isManualOverride by remember { mutableStateOf(false) }
 
+    // Estado de conectividad de red (WiFi / Datos móviles)
+    var isOnline by remember { mutableStateOf(true) }
+
     // Integración del sensor de luz físico del teléfono (Android Sensor.TYPE_LIGHT)
     rememberAmbientLightDetector { lux ->
         if (!isManualOverride) {
@@ -59,10 +62,12 @@ fun App() {
                             val response = AuthService.login(username, password)
                             isLoading = false
                             if (response.success) {
+                                isOnline = true
                                 currentUsername = response.username ?: username
                                 currentUserRole = response.role ?: "Propietario"
                                 currentScreen = Screen.DASHBOARD
                             } else {
+                                isOnline = false
                                 errorMessage = response.message
                                 currentUsername = if (username.isNotBlank()) username else "Juan Pérez"
                             }
@@ -108,10 +113,12 @@ fun App() {
                             val response = AuthService.register(fullName, email, role, password)
                             isLoading = false
                             if (response.success) {
+                                isOnline = true
                                 currentUsername = fullName
                                 currentUserRole = role
                                 currentScreen = Screen.DASHBOARD
                             } else {
+                                isOnline = false
                                 errorMessage = response.message
                             }
                         }
@@ -122,20 +129,13 @@ fun App() {
                     username = currentUsername,
                     role = currentUserRole,
                     isDarkMode = isDarkMode,
+                    isOnline = isOnline,
                     onToggleTheme = {
                         isDarkMode = !isDarkMode
                         isManualOverride = true
                     },
                     onOpenScanner = {
                         currentScreen = Screen.SCANNER
-                    },
-                    onTriggerBiometrics = {
-                        biometricAuthenticator.authenticate(
-                            title = "Verificación Biométrica",
-                            subtitle = "Confirma tu huella para acceder a los registros",
-                            onSuccess = {},
-                            onError = {}
-                        )
                     },
                     onOpenAgronomicCapture = {
                         currentScreen = Screen.AGRONOMIC_CAPTURE
@@ -187,6 +187,14 @@ fun App() {
                     onToggleTheme = {
                         isDarkMode = !isDarkMode
                         isManualOverride = true
+                    },
+                    onTriggerBiometrics = {
+                        biometricAuthenticator.authenticate(
+                            title = "Seguridad Biométrica",
+                            subtitle = "Confirma tu huella digital en AgroCafé",
+                            onSuccess = {},
+                            onError = {}
+                        )
                     },
                     onBack = { currentScreen = Screen.DASHBOARD }
                 )

@@ -33,9 +33,9 @@ fun DashboardScreen(
     username: String,
     role: String,
     isDarkMode: Boolean,
+    isOnline: Boolean,
     onToggleTheme: () -> Unit,
     onOpenScanner: () -> Unit,
-    onTriggerBiometrics: () -> Unit,
     onOpenAgronomicCapture: () -> Unit,
     onOpenMicroLots: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -122,11 +122,11 @@ fun DashboardScreen(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF4CAF50))
+                                    .background(if (isOnline) Color(0xFF4CAF50) else Color(0xFFFF9800))
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "En Línea (Railway)",
+                                text = if (isOnline) "En Línea" else "Sin Conexión / Offline",
                                 fontSize = 10.sp,
                                 color = Color.White.copy(alpha = 0.9f)
                             )
@@ -229,59 +229,6 @@ fun DashboardScreen(
                         contentDescription = "Abrir",
                         tint = BrightForestGreen
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Sensor 2: Biometric Sensor Verification Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clickable { onTriggerBiometrics() },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg)
-            ) {
-                Row(
-                    modifier = Modifier.padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(CoffeeAmber.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = "👆", fontSize = 26.sp)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Sensor Biométrico (Huella)",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = textColor
-                        )
-                        Text(
-                            text = "Autenticación rápida mediante sensor de huella activado",
-                            fontSize = 12.sp,
-                            color = mutedColor
-                        )
-                    }
-                    Surface(
-                        color = BrightForestGreen.copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = "Activo ✓",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BrightForestGreen,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
                 }
             }
 

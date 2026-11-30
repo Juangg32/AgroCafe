@@ -1,6 +1,7 @@
 package org.example.project
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +35,7 @@ fun SettingsScreen(
     role: String,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
+    onTriggerBiometrics: () -> Unit,
     onBack: () -> Unit
 ) {
     var syncStatusMessage by remember { mutableStateOf<String?>(null) }
@@ -119,7 +121,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
                         onClick = {
-                            syncStatusMessage = "¡Sincronización exitosa con el servidor central de Railway!"
+                            syncStatusMessage = "¡Sincronización exitosa con el servidor central!"
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -161,11 +163,12 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 4. Seguridad Biométrica
+            // 4. Seguridad Biométrica (Movida desde el Dashboard)
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(4.dp, RoundedCornerShape(16.dp)),
+                    .shadow(4.dp, RoundedCornerShape(16.dp))
+                    .clickable { onTriggerBiometrics() },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = cardBg)
             ) {
@@ -174,14 +177,14 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "👆 Seguridad Biométrica", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
-                        Text(text = "Autenticación por huella dactilar habilitada", fontSize = 12.sp, color = mutedColor)
+                        Text(text = "👆 Sensor Biométrico (Huella)", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                        Text(text = "Toca para probar autenticación rápida por huella", fontSize = 12.sp, color = mutedColor)
                     }
                     Surface(
                         color = BrightForestGreen.copy(alpha = 0.15f),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text(text = "Seguro ✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrightForestGreen, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                        Text(text = "Probar ✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrightForestGreen, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                     }
                 }
             }

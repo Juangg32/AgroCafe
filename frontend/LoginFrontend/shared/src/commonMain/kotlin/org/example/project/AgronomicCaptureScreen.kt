@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.default.Check
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -249,7 +249,7 @@ fun AgronomicCaptureScreen(
                                     kilogramos = kg,
                                     humedad = hum,
                                     altitud = alt,
-                                    fechaCosecha = "2026-06-06",
+                                    fechaCorte = "2026-06-06",
                                     observaciones = observaciones
                                 )
                                 val success = AuthService.registerCosecha(cosecha)
