@@ -74,7 +74,7 @@ fun RegisterScreen(
                         WarmBackground
                     ),
                     startY = 0f,
-                    endY = 550f
+                    endY = 1000f
                 )
             )
     ) {
@@ -123,7 +123,8 @@ fun RegisterScreen(
             Text(
                 text = "Gestión integral de lotes, cosechas y trazabilidad",
                 fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.85f)
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFFFD54F)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
