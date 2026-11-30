@@ -41,6 +41,7 @@ fun AgronomicCaptureScreen(
     var altitud by remember { mutableStateOf("1450") }
     var observaciones by remember { mutableStateOf("Corte de grano maduro seleccionado.") }
     var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
 
     val coroutineScope = rememberCoroutineScope()
@@ -97,7 +98,7 @@ fun AgronomicCaptureScreen(
                 colors = CardDefaults.cardColors(containerColor = cardBg)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text(text = "Captura con Soporte Offline (RN-M-04)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(text = "Captura con Validación & Offline (RN-M-04)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
                     Spacer(modifier = Modifier.height(14.dp))
 
                     OutlinedTextField(
@@ -178,15 +179,64 @@ fun AgronomicCaptureScreen(
                         shape = RoundedCornerShape(12.dp)
                     )
 
+                    if (errorMessage != null) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Surface(
+                            color = Color(0xFFFFEBEE),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = errorMessage!!,
+                                color = Color(0xFFC62828),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(12.dp),
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+
                     if (successMessage != null) {
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = successMessage!!, color = BrightForestGreen, fontWeight = FontWeight.Bold)
+                        Surface(
+                            color = Color(0xFFE8F5E9),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = successMessage!!,
+                                color = BrightForestGreen,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(12.dp),
+                                fontSize = 12.sp
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))
 
                     Button(
                         onClick = {
+                            errorMessage = null
+                            successMessage = null
+
+                            val kg = kilogramos.toDoubleOrNull()
+                            val hum = humedad.toDoubleOrNull()
+                            val alt = altitud.toDoubleOrNull()
+
+                            if (kg == null || kg <= 0.0) {
+                                errorMessage = "⚠️ Error de validación: Ingresa una cantidad válida de kilogramos (> 0)."
+                                return@Button
+                            }
+                            if (hum == null || hum < 0.0 || hum > 100.0) {
+                                errorMessage = "⚠️ Error de validación: La humedad debe estar entre 0% y 100%."
+                                return@Button
+                            }
+                            if (alt == null || alt < 0.0) {
+                                errorMessage = "⚠️ Error de validación: La altitud en msnm es inválida."
+                                return@Button
+                            }
+
                             coroutineScope.launch {
                                 isLoading = true
                                 val cosecha = CosechaRequest(
@@ -196,18 +246,18 @@ fun AgronomicCaptureScreen(
                                     comunidad = comunidad,
                                     parcelaId = parcelaNombre,
                                     variedad = variedad,
-                                    kilogramos = kilogramos.toDoubleOrNull() ?: 0.0,
-                                    humedad = humedad.toDoubleOrNull() ?: 0.0,
-                                    altitud = altitud.toDoubleOrNull() ?: 0.0,
-                                    fechaCorte = "2026-06-06",
+                                    kilogramos = kg,
+                                    humedad = hum,
+                                    altitud = alt,
+                                    fechaCosecha = "2026-06-06",
                                     observaciones = observaciones
                                 )
                                 val success = AuthService.registerCosecha(cosecha)
                                 isLoading = false
                                 if (success) {
-                                    successMessage = "¡Cosecha sincronizada con el servidor y micro-lote QR generado!"
+                                    successMessage = "✅ ¡Cosecha validada y sincronizada exitosamente con Railway!"
                                 } else {
-                                    successMessage = "Sin conexión: Cosecha guardada en cola local offline y lista para sincronizar."
+                                    successMessage = "📡 Modo Offline: Cosecha guardada en cola local segura. Se sincronizará automáticamente al reconectar."
                                 }
                             }
                         },
@@ -219,7 +269,7 @@ fun AgronomicCaptureScreen(
                     ) {
                         Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Guardar / Sincronizar Cosecha", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(text = "Validar y Guardar Cosecha", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }
