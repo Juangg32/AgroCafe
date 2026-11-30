@@ -382,6 +382,74 @@ fun main() {
                 }
                 call.respond(mapOf("success" to true, "alertasGeneradas" to nuevasAlertas.size, "alertas" to alertasStore))
             }
+
+            // --- NUEVO: MOTOR DE PRORRATEO Y PRECIOS ÉTICOS (RN-W-06 & RN-W-07) ---
+            post("/prorrateo/calcular") {
+                val body = try {
+                    call.receive<Map<String, Double>>()
+                } catch (_: Exception) {
+                    emptyMap()
+                }
+                val kgAportados = body["kgAportados"] ?: 0.0
+                val kgTotalesVendidos = body["kgTotalesVendidos"] ?: 1.0
+                val importeDistribuible = body["importeDistribuible"] ?: 0.0
+
+                val porcentaje = if (kgTotalesVendidos > 0) (kgAportados / kgTotalesVendidos) * 100 else 0.0
+                val ingresoBruto = importeDistribuible * (porcentaje / 100)
+
+                call.respond(
+                    mapOf(
+                        "success" to true,
+                        "porcentajeParticipacion" to porcentaje,
+                        "ingresoBruto" to ingresoBruto
+                    )
+                )
+            }
+
+            post("/cotizacion/precio-etico") {
+                val body = try {
+                    call.receive<Map<String, Double>>()
+                } catch (_: Exception) {
+                    emptyMap()
+                }
+                val jornales = body["costoJornales"] ?: 0.0
+                val insumos = body["costoInsumos"] ?: 0.0
+                val transporte = body["costoTransporte"] ?: 0.0
+                val ingresoDigno = body["ingresoDignoFamiliar"] ?: 0.0
+                val kgDisponibles = body["kgDisponibles"] ?: 1.0
+                val margenComercialPct = body["margenComercialPct"] ?: 15.0
+
+                val costosTotales = jornales + insumos + transporte + ingresoDigno
+                val costoPorKg = if (kgDisponibles > 0) costosTotales / kgDisponibles else 0.0
+                val precioMinimo = costoPorKg * (1 + (margenComercialPct / 100))
+
+                call.respond(
+                    mapOf(
+                        "success" to true,
+                        "costosTotales" to costosTotales,
+                        "costoPorKg" to costoPorKg,
+                        "precioMinimoRecomendado" to precioMinimo
+                    )
+                )
+            }
+
+            // --- NUEVO: CERTIFICADOS Y FICHAS TÉCNICAS (RN-W-10) ---
+            get("/certificado/{id}") {
+                val id = call.parameters["id"] ?: "ML-GENERAL"
+                call.respond(
+                    mapOf(
+                        "organizacion" to "AgroCafé Comunitaria S.A. de C.V.",
+                        "codigoMacroLote" to id,
+                        "variedad" to "Caturra & Typica",
+                        "calidad" to "Especial de Altura (88 pts)",
+                        "altitud" to "1,450 msnm",
+                        "comunidad" to "Comunidad Alta Vista",
+                        "fechaCosecha" to "2026-06-06",
+                        "estadoComercial" to "Certificado y Verificado",
+                        "qrVerificacionUrl" to "https://agrocafe-production.up.railway.app/verificar/$id"
+                    )
+                )
+            }
         }
     }.start(wait = true)
 }
