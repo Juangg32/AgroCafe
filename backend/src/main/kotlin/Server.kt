@@ -229,10 +229,62 @@ fun main() {
 
         routing {
             get("/") {
-                call.respondText(
-                    "Servidor Backend de AgroCafé activo en puerto 8081 (0.0.0.0)",
-                    ContentType.Text.Plain
-                )
+                val htmlContent = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Panel Web Administrador y Comprador</title>
+                        <script src="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.js"></script>
+                    </head>
+                    <body class="bg-gray-100 font-sans">
+                        <div class="bg-green-900 text-white p-6 shadow-md">
+                            <div class="container mx-auto flex justify-between items-center">
+                                <h1 class="text-2xl font-bold">☕ AgroCafé - Panel Web (Administrador & Comprador)</h1>
+                                <span class="bg-green-700 px-3 py-1 rounded text-sm">Sistema en Línea (Railway)</span>
+                            </div>
+                        </div>
+                        <div class="container mx-auto p-6">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <h3 class="text-gray-500 text-sm font-semibold">Total Productores</h3>
+                                    <p class="text-3xl font-bold text-green-900">14</p>
+                                </div>
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <h3 class="text-gray-500 text-sm font-semibold">Macro-lotes Disponibles</h3>
+                                    <p class="text-3xl font-bold text-green-900">3</p>
+                                </div>
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <h3 class="text-gray-500 text-sm font-semibold">Alertas Climáticas Activas</h3>
+                                    <p class="text-3xl font-bold text-orange-600">1</p>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                                <h2 class="text-xl font-bold text-gray-800 mb-4">Módulos Administrativos y Comerciales (RN-W-01 a RN-W-13)</h2>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <a href="/macrolotes" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
+                                        <h4 class="font-bold text-green-900">📦 Consolidación de Macro-lotes (RN-W-05)</h4>
+                                        <p class="text-sm text-gray-600">Ver lotes agrupados por variedad, altitud y humedad.</p>
+                                    </a>
+                                    <a href="/comunidades" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
+                                        <h4 class="font-bold text-green-900">🏡 Gestión de Comunidades y Parcelas (RN-W-03)</h4>
+                                        <p class="text-sm text-gray-600">Administrar ubicaciones y productores registrados.</p>
+                                    </a>
+                                    <a href="/solicitudes-compra" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
+                                        <h4 class="font-bold text-green-900">🛒 Solicitudes de Compradores (RN-W-08)</h4>
+                                        <p class="text-sm text-gray-600">Revisar y aprobar solicitudes comerciales.</p>
+                                    </a>
+                                    <a href="/verificar/MACRO-2026" target="_blank" class="p-4 border rounded hover:bg-green-50 block">
+                                        <h4 class="font-bold text-green-900">🔍 Portal Público de Verificación QR (RN-W-12)</h4>
+                                        <p class="text-sm text-gray-600">Verificar autenticidad y trazabilidad de café.</p>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(htmlContent, ContentType.Text.Html)
             }
 
             post("/login") {

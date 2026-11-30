@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.default.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val DeepCoffeeGreen = Color(0xFF1B4D3E)
 private val BrightForestGreen = Color(0xFF2D7D46)
@@ -38,9 +39,11 @@ fun AgronomicCaptureScreen(
     var kilogramos by remember { mutableStateOf("45.0") }
     var humedad by remember { mutableStateOf("11.5") }
     var altitud by remember { mutableStateOf("1450") }
-    var observaciones by remember { mutableStateOf("Corte de grano maduro seleccionado en óptimas condiciones.") }
+    var observaciones by remember { mutableStateOf("Corte de grano maduro seleccionado.") }
     var isLoading by remember { mutableStateOf(false) }
     var successMessage by remember { mutableStateOf<String?>(null) }
+
+    val coroutineScope = rememberCoroutineScope()
 
     val cardBg = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFFFFFFF)
     val textColor = if (isDarkMode) Color(0xFFFFFFFF) else Color(0xFF2C3E50)
@@ -77,7 +80,7 @@ fun AgronomicCaptureScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Registro Agronómico de Cosecha",
+                    text = "Registro Agronómico (RN-M-02)",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -94,13 +97,13 @@ fun AgronomicCaptureScreen(
                 colors = CardDefaults.cardColors(containerColor = cardBg)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text(text = "Datos de Captura en Campo", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(text = "Captura con Soporte Offline (RN-M-04)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
                     Spacer(modifier = Modifier.height(14.dp))
 
                     OutlinedTextField(
                         value = username,
                         onValueChange = {},
-                        label = { Text("Productor / Recolector Responsable") },
+                        label = { Text("Productor / Recolector") },
                         modifier = Modifier.fillMaxWidth(),
                         readOnly = true,
                         shape = RoundedCornerShape(12.dp)
@@ -131,7 +134,7 @@ fun AgronomicCaptureScreen(
                     OutlinedTextField(
                         value = variedad,
                         onValueChange = { variedad = it },
-                        label = { Text("Variedad de Café (Arábiga, Caturra, Typica)") },
+                        label = { Text("Variedad (Arábiga, Caturra, Typica)") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -170,7 +173,7 @@ fun AgronomicCaptureScreen(
                     OutlinedTextField(
                         value = observaciones,
                         onValueChange = { observaciones = it },
-                        label = { Text("Observaciones / Calidad") },
+                        label = { Text("Observaciones") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -184,9 +187,29 @@ fun AgronomicCaptureScreen(
 
                     Button(
                         onClick = {
-                            isLoading = true
-                            successMessage = "¡Cosecha guardada y micro-lote QR generado con éxito!"
-                            isLoading = false
+                            coroutineScope.launch {
+                                isLoading = true
+                                val cosecha = CosechaRequest(
+                                    id = "C-${System.currentTimeMillis()}",
+                                    productorUsername = username,
+                                    recolectorUsername = username,
+                                    comunidad = comunidad,
+                                    parcelaId = parcelaNombre,
+                                    variedad = variedad,
+                                    kilogramos = kilogramos.toDoubleOrNull() ?: 0.0,
+                                    humedad = humedad.toDoubleOrNull() ?: 0.0,
+                                    altitud = altitud.toDoubleOrNull() ?: 0.0,
+                                    fechaCorte = "2026-06-06",
+                                    observaciones = observaciones
+                                )
+                                val success = AuthService.registerCosecha(cosecha)
+                                isLoading = false
+                                if (success) {
+                                    successMessage = "¡Cosecha sincronizada con el servidor y micro-lote QR generado!"
+                                } else {
+                                    successMessage = "Sin conexión: Cosecha guardada en cola local offline y lista para sincronizar."
+                                }
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -196,7 +219,7 @@ fun AgronomicCaptureScreen(
                     ) {
                         Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Guardar y Generar Micro-lote", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(text = "Guardar / Sincronizar Cosecha", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }

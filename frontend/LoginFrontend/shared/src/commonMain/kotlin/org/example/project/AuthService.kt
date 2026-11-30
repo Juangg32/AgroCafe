@@ -62,6 +62,18 @@ object AuthService {
         }
     }
 
+    suspend fun registerCosecha(cosecha: CosechaRequest): Boolean {
+        return try {
+            val response = client.post("${getBaseUrl()}/cosechas") {
+                contentType(ContentType.Application.Json)
+                setBody(cosecha)
+            }
+            response.status.isSuccess()
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun getDemoLoginResponse(username: String, role: String = "Productor"): LoginResponse {
         return LoginResponse(
             success = true,
