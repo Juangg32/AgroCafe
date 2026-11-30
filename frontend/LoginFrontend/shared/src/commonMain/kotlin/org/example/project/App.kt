@@ -22,7 +22,7 @@ fun App() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     var currentUsername by remember { mutableStateOf("Juan Pérez") }
-    var currentUserRole by remember { mutableStateOf("Propietario") }
+    var currentUserRole by remember { mutableStateOf("Productor") }
 
     // Sensor / Estado para modo nocturno automático y manual
     var isDarkMode by remember { mutableStateOf(false) }
@@ -55,7 +55,7 @@ fun App() {
                             isLoading = false
                             if (response.success) {
                                 currentUsername = response.username ?: username
-                                currentUserRole = response.role ?: "Propietario"
+                                currentUserRole = response.role ?: "Productor"
                                 currentScreen = Screen.DASHBOARD
                             } else {
                                 errorMessage = response.message
@@ -79,7 +79,7 @@ fun App() {
                     onDemoLoginClick = {
                         val response = AuthService.getDemoLoginResponse(currentUsername, currentUserRole)
                         currentUsername = response.username ?: "Juan Pérez"
-                        currentUserRole = response.role ?: "Propietario"
+                        currentUserRole = response.role ?: "Productor"
                         errorMessage = null
                         currentScreen = Screen.DASHBOARD
                     },
@@ -134,7 +134,7 @@ fun App() {
                     },
                     onLogout = {
                         currentUsername = ""
-                        currentUserRole = "Propietario"
+                        currentUserRole = "Productor"
                         errorMessage = null
                         currentScreen = Screen.LOGIN
                     }

@@ -39,7 +39,7 @@ object AuthService {
             LoginResponse(
                 success = false,
                 message = "No se pudo conectar al servidor backend (${e.localizedMessage}). Puedes ingresar en Modo Demostración Offline.",
-                role = "Propietario",
+                role = "Productor",
                 username = username.ifBlank { "Usuario AgroCafé" }
             )
         }
@@ -62,7 +62,7 @@ object AuthService {
         }
     }
 
-    fun getDemoLoginResponse(username: String, role: String = "Propietario"): LoginResponse {
+    fun getDemoLoginResponse(username: String, role: String = "Productor"): LoginResponse {
         return LoginResponse(
             success = true,
             message = "Sesión iniciada con éxito",

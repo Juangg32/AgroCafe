@@ -53,7 +53,7 @@ fun RegisterScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
 
-    val roles = listOf("Propietario", "Administrador", "Encargado", "Colaborador")
+    val roles = listOf("Productor", "Recolector de campo")
     var selectedRole by remember { mutableStateOf(roles[0]) }
 
     var acceptedTerms by remember { mutableStateOf(false) }
