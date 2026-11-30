@@ -627,6 +627,82 @@ fun main() {
             }
 
             // --- NUEVO: CONSOLIDACIÓN DE MICRO-LOTES A MACRO-LOTES (RN-W-05) ---
+            get("/admin/macrolotes") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Consolidación de Macro-lotes (RN-W-05)</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+                            th { background: #1B4D3E; color: white; }
+                            .btn { background: #C67C4E; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+                            .btn:hover { background: #1B4D3E; }
+                            select { width: 100%; padding: 10px; margin: 8px 0 16px 0; border: 1px solid #CBD5E1; border-radius: 8px; box-sizing: border-box; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>📦 Consolidación Comunitaria de Micro-lotes (RN-W-05)</h1>
+                            <p>Algoritmo comunitario para agrupar micro-lotes compatibles por variedad y formar macro-lotes comerciales.</p>
+                            
+                            <div style="background: #FFFBEB; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid #FDE68A;">
+                                <h3 style="margin-top:0; color: #92400E;">Consolidar Nuevos Micro-lotes</h3>
+                                <form method="POST" action="/admin/macrolotes/crear">
+                                    <label>Seleccionar Variedad Compatible:</label>
+                                    <select name="variedad">
+                                        <option value="Caturra">Caturra Especial</option>
+                                        <option value="Typica">Typica de Altura</option>
+                                        <option value="Arabiga">Arábiga Tradicional</option>
+                                    </select>
+                                    <button type="submit" class="btn">Ejecutar Consolidación Comunitaria</button>
+                                </form>
+                            </div>
+
+                            <h3 style="margin-top: 30px;">Micro-lotes Disponibles en Acopio (${microlotesStore.size})</h3>
+                            <table>
+                                <tr><th>Código</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Estado</th></tr>
+                                ${microlotesStore.joinToString("") { "<tr><td>${it.codigo}</td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} Kg</td><td>${it.estado}</td></tr>" }}
+                            </table>
+
+                            <h3 style="margin-top: 30px;">Macro-lotes Consolidados Activos (${macroLotesStore.size})</h3>
+                            <table>
+                                <tr><th>Código Macro-lote</th><th>Variedad</th><th>Kilogramos Totales</th><th>Estado</th></tr>
+                                ${macroLotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.variedad}</td><td>${it.kilogramosTotales} Kg</td><td><span style='color: #2D7D46; font-weight: bold;'>${it.estado}</span></td></tr>" }}
+                            </table>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            post("/admin/macrolotes/crear") {
+                val params = call.receiveParameters()
+                val variedad = params["variedad"] ?: "Caturra"
+                val compatibles = microlotesStore.filter { it.variedad.contains(variedad, ignoreCase = true) }
+                val kgTotales = compatibles.sumOf { it.kilogramos }
+                val ids = compatibles.map { it.id }
+
+                val macro = MacroLote(
+                    id = "ML-${System.currentTimeMillis()}",
+                    codigo = "MACRO-${(1000..9999).random()}",
+                    variedad = variedad,
+                    kilogramosTotales = if (kgTotales > 0) kgTotales else 105.0,
+                    estado = "Disponible para Venta",
+                    microLoteIds = if (ids.isNotEmpty()) ids else listOf("ML-DEMO-1", "ML-DEMO-2")
+                )
+                macroLotesStore.add(macro)
+                call.respondRedirect("/admin/macrolotes")
+            }
+
             get("/macrolotes") {
                 call.respond(macroLotesStore)
             }
