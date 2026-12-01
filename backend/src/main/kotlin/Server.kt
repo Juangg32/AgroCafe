@@ -230,7 +230,7 @@ fun main() {
             allowNonSimpleContentTypes = true
         }
 
-        data class AgroUserSession(val email: String, val name: String, val role: String)
+        data class AgroUserSession(val email: String, val name: String, var role: String)
 
         install(Sessions) {
             cookie<AgroUserSession>("AGRO_SESSION_COOKIE") {
@@ -1102,16 +1102,9 @@ fun main() {
                             val email = userInfo["email"] ?: "usuario@agrocafe.com"
                             val name = userInfo["name"] ?: "Productor AgroCafé"
 
-                            call.sessions.set(AgroUserSession(email = email, name = name, role = "Administrador"))
-
-                            // Enviar correo automático de bienvenida (Requisito 3)
-                            EmailService.sendEmail(
-                                to = email,
-                                subject = "¡Bienvenido a AgroCafé, $name!",
-                                bodyHtml = "<h1>¡Hola $name!</h1><p>Has iniciado sesión exitosamente mediante Google OAuth 2.0 en AgroCafé.</p><p>Ya puedes gestionar el CRUD de lotes protegidos por sesión.</p>"
-                            )
-
-                            call.respondRedirect("/admin/lotes-crud")
+                            // Establecer sesión pendiente y redirigir a selección de rol (RN-W-01)
+                            call.sessions.set(AgroUserSession(email = email, name = name, role = "Pendiente"))
+                            call.respondRedirect("/elegir-rol")
                         } catch (e: Exception) {
                             call.respondText("Error obteniendo perfil de Google: ${e.localizedMessage}", ContentType.Text.Plain)
                         } finally {
@@ -1121,6 +1114,83 @@ fun main() {
                         call.respondText("Error de autenticación OAuth con Google", ContentType.Text.Plain)
                     }
                 }
+            }
+
+            // --- SELECCIÓN DE ROL (RN-W-01: Administrador o Comprador) ---
+            get("/elegir-rol") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Seleccionar Rol (Admin o Comprador)</title>
+                        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+                        <style>
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; color: #2C3E50; }
+                            .card { background: #FFFFFF; padding: 45px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 440px; text-align: center; border: 1px solid rgba(198,124,78,0.2); }
+                            h1 { color: #1B4D3E; margin: 0 0 10px 0; font-size: 26px; font-weight: 800; }
+                            p { color: #7F8C8D; font-size: 14px; margin-bottom: 30px; line-height: 1.5; }
+                            .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 25px; }
+                            .role-btn { background: #F9F6F0; border: 2px solid #CBD5E1; padding: 20px 15px; border-radius: 16px; cursor: pointer; text-decoration: none; color: #2C1E16; font-weight: bold; transition: all 0.2s; display: block; width: 100%; box-sizing: border-box; }
+                            .role-btn:hover { background: #F0FDF4; border-color: #2D7D46; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(45,125,70,0.15); }
+                            .role-title { font-size: 15px; color: #1B4D3E; margin-bottom: 6px; }
+                            .role-desc { font-size: 11px; color: #64748B; font-weight: normal; line-height: 1.3; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="card">
+                            <h1>☕ Elige tu Rol en AgroCafé</h1>
+                            <p>Hola <b>${session.name}</b>, selecciona cómo deseas ingresar a la plataforma según tu perfil autorizado:</p>
+                            
+                            <div class="role-grid">
+                                <form method="POST" action="/elegir-rol">
+                                    <input type="hidden" name="role" value="Administrador" />
+                                    <button type="submit" class="role-btn">
+                                        <div class="role-title">🛡️ Administrador</div>
+                                        <div class="role-desc">Gestión, precios éticos y reportes</div>
+                                    </button>
+                                </form>
+                                <form method="POST" action="/elegir-rol">
+                                    <input type="hidden" name="role" value="Comprador" />
+                                    <button type="submit" class="role-btn">
+                                        <div class="role-title">🛒 Comprador</div>
+                                        <div class="role-desc">Solicitudes de compra y macro-lotes</div>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            post("/elegir-rol") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@post
+                }
+                val params = call.receiveParameters()
+                val chosenRole = params["role"] ?: "Administrador"
+
+                session.role = chosenRole
+                call.sessions.set(session)
+
+                // Enviar correo SMTP de bienvenida con el rol seleccionado (Requisito 3)
+                EmailService.sendEmail(
+                    to = session.email,
+                    subject = "¡Bienvenido a AgroCafé como $chosenRole!",
+                    bodyHtml = "<h1>¡Hola ${session.name}!</h1><p>Has seleccionado el rol de <b>$chosenRole</b> en AgroCafé.</p><p>Tu cuenta está lista para operar en Finca Ofelia.</p>"
+                )
+
+                call.respondRedirect("/")
             }
 
             // --- REQUISITO 1 & 3: CRUD PROTEGIDO POR SESIONES Y CORREO SMTP ---
