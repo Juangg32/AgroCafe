@@ -272,22 +272,26 @@ fun main() {
                         <meta charset="UTF-8">
                         <title>AgroCafé - Iniciar Sesión (Finca Ofelia)</title>
                         <style>
-                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #F9F6F0; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; color: #2C3E50; }
-                            .login-card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
-                            h1 { color: #1B4D3E; margin-bottom: 8px; font-size: 26px; }
-                            p { color: #64748B; font-size: 14px; margin-bottom: 30px; }
-                            .btn-google { background: #FFFFFF; color: #334155; border: 1px solid #CBD5E1; padding: 12px 20px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; text-decoration: none; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: background 0.2s; box-sizing: border-box; }
-                            .btn-google:hover { background: #F8FAFC; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; color: #2C3E50; }
+                            .login-card { background: #FFFFFF; padding: 45px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(198,124,78,0.2); }
+                            .coffee-icon { font-size: 50px; margin-bottom: 10px; display: inline-block; background: #F9F6F0; padding: 15px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin: 0 0 8px 0; font-size: 28px; font-weight: 800; letter-spacing: 0.5px; }
+                            p { color: #7F8C8D; font-size: 14px; margin-bottom: 35px; line-height: 1.5; }
+                            .btn-google { background: #FFFFFF; color: #2C1E16; border: 2px solid #E2E8F0; padding: 14px 20px; border-radius: 14px; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.2s ease; box-sizing: border-box; }
+                            .btn-google:hover { background: #F8FAFC; border-color: #C67C4E; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(198,124,78,0.15); }
+                            .footer-note { margin-top: 25px; font-size: 12px; color: #94A3B8; }
                         </style>
                     </head>
                     <body>
                         <div class="login-card">
-                            <h1>☕ AgroCafé</h1>
-                            <p><b>Finca Ofelia</b> - Sistema de Gestión, Trazabilidad y Comercialización Comunitaria</p>
+                            <div class="coffee-icon">☕</div>
+                            <h1>AgroCafé</h1>
+                            <p><b>Finca Ofelia</b> — Sistema Comunitario de Gestión, Trazabilidad y Comercio Justo</p>
                             <a href="/login-google" class="btn-google">
-                                <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                                <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
                                 Continuar con Google
                             </a>
+                            <div class="footer-note">Acceso exclusivo para Administradores y Compradores autorizados.</div>
                         </div>
                     </body>
                     </html>
@@ -321,33 +325,32 @@ fun main() {
                         <meta charset="UTF-8">
                         <title>AgroCafé - Panel Web Administrador y Comprador</title>
                         <style>
-                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #F9F6F0; margin: 0; padding: 0; color: #2C3E50; }
-                            header { background-color: #1B4D3E; color: white; padding: 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-                            .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
-                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
-                            .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            .card h3 { margin: 0 0 8px 0; font-size: 13px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.5px; }
-                            .card p { margin: 0; font-size: 28px; font-weight: bold; color: #1B4D3E; }
-                            .modules-box { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 20px; }
-                            .module-item { padding: 20px; border: 1px solid #E2E8F0; border-radius: 12px; text-decoration: none; color: inherit; display: block; transition: all 0.2s ease; background: #FFFFFF; }
-                            .module-item:hover { background-color: #F0FDF4; border-color: #2D7D46; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
-                            .module-item h4 { margin: 0 0 6px 0; color: #1B4D3E; font-size: 16px; }
-                            .module-item p { margin: 0; color: #64748B; font-size: 13px; }
-                            .badge { background: #2D7D46; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-                            .user-info { display: flex; align-items: center; gap: 12px; }
-                            .btn-logout { background: #C62828; color: white; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: bold; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; }
+                            header { background: linear-gradient(135deg, #1B4D3E 0%, #113328 100%); color: white; padding: 24px 36px; box-shadow: 0 4px 20px rgba(27,77,62,0.15); display: flex; justify-content: space-between; align-items: center; }
+                            .container { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
+                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 30px; }
+                            .card { background: white; padding: 22px; border-radius: 18px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.1); }
+                            .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.8px; }
+                            .card p { margin: 0; font-size: 26px; font-weight: bold; color: #1B4D3E; }
+                            .modules-box { background: white; padding: 35px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.1); }
+                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-top: 20px; }
+                            .module-item { padding: 22px; border: 1px solid #E2E8F0; border-radius: 16px; text-decoration: none; color: inherit; display: block; transition: all 0.2s ease; background: #FFFFFF; }
+                            .module-item:hover { background-color: #F0FDF4; border-color: #2D7D46; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(45,125,70,0.12); }
+                            .module-item h4 { margin: 0 0 6px 0; color: #1B4D3E; font-size: 16px; font-weight: 700; }
+                            .module-item p { margin: 0; color: #64748B; font-size: 13px; line-height: 1.4; }
+                            .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+                            .user-info { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 14px; }
+                            .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; transition: background 0.2s; }
+                            .btn-logout:hover { background: #B71C1C; }
                         </style>
                     </head>
                     <body>
                         <header>
-                            <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1100px; margin: 0 auto;">
-                                <h1 style="margin: 0; font-size: 22px;">☕ AgroCafé - Finca Ofelia (Admin & Comprador)</h1>
-                                <div class="user-info">
-                                    <span>👤 ${session.name} (${session.email})</span>
-                                    <a href="/logout" class="btn-logout">Cerrar Sesión</a>
-                                    <span class="badge">🟢 En Línea</span>
-                                </div>
+                            <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé <span style="font-size: 14px; font-weight: normal; opacity: 0.85;">| Finca Ofelia</span></h1>
+                            <div class="user-info">
+                                <span>👤 <b>${session.name}</b></span>
+                                <a href="/logout" class="btn-logout">Cerrar Sesión</a>
+                                <span class="badge">🟢 Admin</span>
                             </div>
                         </header>
                         <div class="container">
