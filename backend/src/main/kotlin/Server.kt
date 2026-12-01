@@ -264,7 +264,49 @@ fun main() {
         }
 
         routing {
+            get("/login") {
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Iniciar Sesión (Finca Ofelia)</title>
+                        <style>
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #F9F6F0; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; color: #2C3E50; }
+                            .login-card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+                            h1 { color: #1B4D3E; margin-bottom: 8px; font-size: 26px; }
+                            p { color: #64748B; font-size: 14px; margin-bottom: 30px; }
+                            .btn-google { background: #FFFFFF; color: #334155; border: 1px solid #CBD5E1; padding: 12px 20px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; text-decoration: none; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: background 0.2s; box-sizing: border-box; }
+                            .btn-google:hover { background: #F8FAFC; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="login-card">
+                            <h1>☕ AgroCafé</h1>
+                            <p><b>Finca Ofelia</b> - Sistema de Gestión, Trazabilidad y Comercialización Comunitaria</p>
+                            <a href="/login-google" class="btn-google">
+                                <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                                Continuar con Google
+                            </a>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/logout") {
+                call.sessions.clear<AgroUserSession>()
+                call.respondRedirect("/login")
+            }
+
             get("/") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+
                 val totalProd = users.size.coerceAtLeast(14)
                 val totalCom = comunidadesStore.size
                 val totalPar = parcelasStore.size.coerceAtLeast(3)
@@ -293,13 +335,19 @@ fun main() {
                             .module-item h4 { margin: 0 0 6px 0; color: #1B4D3E; font-size: 16px; }
                             .module-item p { margin: 0; color: #64748B; font-size: 13px; }
                             .badge { background: #2D7D46; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+                            .user-info { display: flex; align-items: center; gap: 12px; }
+                            .btn-logout { background: #C62828; color: white; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: bold; }
                         </style>
                     </head>
                     <body>
                         <header>
                             <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1100px; margin: 0 auto;">
-                                <h1 style="margin: 0; font-size: 22px;">☕ AgroCafé - Panel Web Oficial (Admin & Comprador)</h1>
-                                <span class="badge">🟢 En Línea (Railway)</span>
+                                <h1 style="margin: 0; font-size: 22px;">☕ AgroCafé - Finca Ofelia (Admin & Comprador)</h1>
+                                <div class="user-info">
+                                    <span>👤 ${session.name} (${session.email})</span>
+                                    <a href="/logout" class="btn-logout">Cerrar Sesión</a>
+                                    <span class="badge">🟢 En Línea</span>
+                                </div>
                             </div>
                         </header>
                         <div class="container">
