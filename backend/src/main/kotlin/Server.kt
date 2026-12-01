@@ -1,5 +1,12 @@
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import org.example.EmailService
+import io.ktor.server.sessions.*
+import io.ktor.server.auth.*
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.request.*
+import io.ktor.client.call.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
@@ -221,6 +228,35 @@ fun main() {
             allowMethod(HttpMethod.Put)
             allowMethod(HttpMethod.Delete)
             allowNonSimpleContentTypes = true
+        }
+
+        data class AgroUserSession(val email: String, val name: String, val role: String)
+
+        install(Sessions) {
+            cookie<AgroUserSession>("AGRO_SESSION_COOKIE") {
+                cookie.path = "/"
+                cookie.maxAgeInSeconds = 24 * 3600
+            }
+        }
+
+        install(Authentication) {
+            oauth("google-oauth") {
+                client = HttpClient(CIO)
+                providerLookup = {
+                    OAuthServerSettings.OAuth2ServerSettings(
+                        name = "google",
+                        authorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth",
+                        accessTokenUrl = "https://oauth2.googleapis.com/token",
+                        requestMethod = HttpMethod.Post,
+                        clientId = System.getenv("GOOGLE_CLIENT_ID") ?: "demo-client-id",
+                        clientSecret = System.getenv("GOOGLE_CLIENT_SECRET") ?: "demo-client-secret",
+                        defaultScopes = listOf("https://www.googleapis.com/auth/userinfo.profile", "https://www.googleapis.com/auth/userinfo.email")
+                    )
+                }
+                urlProvider = {
+                    System.getenv("CALLBACK_URL") ?: "https://agrocafe-production.up.railway.app/callback"
+                }
+            }
         }
 
         install(ContentNegotiation) {
@@ -983,6 +1019,136 @@ fun main() {
                     </html>
                 """.trimIndent()
                 call.respondText(html, ContentType.Text.Html)
+            }
+
+            // --- REQUISITO 2: AUTENTICACIÓN GOOGLE OAUTH 2.0 ---
+            authenticate("google-oauth") {
+                get("/login-google") {
+                    // Redirige a Google OAuth automáticamente
+                }
+
+                get("/callback") {
+                    val currentPrincipal: OAuthAccessTokenResponse.OAuth2? = call.principal()
+                    if (currentPrincipal != null) {
+                        val client = HttpClient(CIO)
+                        try {
+                            val userInfo: Map<String, String> = client.get("https://www.googleapis.com/oauth2/v2/userinfo") {
+                                header(HttpHeaders.Authorization, "Bearer ${currentPrincipal.accessToken}")
+                            }.body()
+
+                            val email = userInfo["email"] ?: "usuario@agrocafe.com"
+                            val name = userInfo["name"] ?: "Productor AgroCafé"
+
+                            call.sessions.set(AgroUserSession(email = email, name = name, role = "Administrador"))
+
+                            // Enviar correo automático de bienvenida (Requisito 3)
+                            EmailService.sendEmail(
+                                to = email,
+                                subject = "¡Bienvenido a AgroCafé, $name!",
+                                bodyHtml = "<h1>¡Hola $name!</h1><p>Has iniciado sesión exitosamente mediante Google OAuth 2.0 en AgroCafé.</p><p>Ya puedes gestionar el CRUD de lotes protegidos por sesión.</p>"
+                            )
+
+                            call.respondRedirect("/admin/lotes-crud")
+                        } catch (e: Exception) {
+                            call.respondText("Error obteniendo perfil de Google: ${e.localizedMessage}", ContentType.Text.Plain)
+                        } finally {
+                            client.close()
+                        }
+                    } else {
+                        call.respondText("Error de autenticación OAuth con Google", ContentType.Text.Plain)
+                    }
+                }
+            }
+
+            // --- REQUISITO 1 & 3: CRUD PROTEGIDO POR SESIONES Y CORREO SMTP ---
+            get("/admin/lotes-crud") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login-google")
+                    return@get
+                }
+
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - CRUD de Lotes de Cosecha</title>
+                        <style>
+                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
+                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin-top: 0; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+                            th { background: #1B4D3E; color: white; }
+                            .btn { background: #2D7D46; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+                            input { width: 100%; padding: 10px; margin: 8px 0 16px 0; border: 1px solid #CBD5E1; border-radius: 8px; box-sizing: border-box; }
+                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <a href="/" class="back">← Volver al Panel Principal</a>
+                            <h1>🌱 CRUD de Lotes de Cosecha (Protegido por Sesión)</h1>
+                            <p>Sesión activa: <b>${session.name}</b> (${session.email}) - Rol: <b>${session.role}</b></p>
+                            
+                            <div style="background: #F0FDF4; padding: 20px; border-radius: 12px; margin-top: 20px;">
+                                <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nuevo Lote de Cosecha (Dispara Correo SMTP)</h3>
+                                <form method="POST" action="/admin/lotes-crud/crear">
+                                    <label>Código o Nombre del Lote:</label>
+                                    <input type="text" name="codigo" placeholder="Ej. Lote Finca Ofelia Norte" required />
+                                    <label>Variedad de Café:</label>
+                                    <input type="text" name="variedad" placeholder="Ej. Caturra Especial" required />
+                                    <label>Kilogramos (Kg):</label>
+                                    <input type="number" name="kilogramos" placeholder="Ej. 120" required />
+                                    <button type="submit" class="btn">Registrar Lote y Notificar por Correo</button>
+                                </form>
+                            </div>
+
+                            <h3 style="margin-top: 30px;">Lotes Registrados (${cosechasStore.size})</h3>
+                            <table>
+                                <tr><th>Código</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Fecha</th></tr>
+                                ${cosechasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} Kg</td><td>${it.fechaCorte}</td></tr>" }}
+                            </table>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            post("/admin/lotes-crud/crear") {
+                val session = call.sessions.get<AgroUserSession>()
+                val params = call.receiveParameters()
+                val codigo = params["codigo"] ?: "Lote Finca Ofelia"
+                val variedad = params["variedad"] ?: "Caturra"
+                val kg = params["kilogramos"]?.toDoubleOrNull() ?: 50.0
+
+                val nuevaCosecha = CosechaRequest(
+                    id = codigo,
+                    parcelaId = "P-1",
+                    productorUsername = session?.name ?: "Administrador",
+                    recolectorUsername = "Equipo de Campo",
+                    comunidad = "Finca Ofelia",
+                    variedad = variedad,
+                    kilogramos = kg,
+                    humedad = 11.5,
+                    altitud = 1450.0,
+                    fechaCorte = "2026-06-06",
+                    observaciones = "Registrado desde CRUD protegido por sesión."
+                )
+                cosechasStore.add(nuevaCosecha)
+
+                // Disparar correo de notificación SMTP (Requisito 3)
+                if (session != null) {
+                    EmailService.sendEmail(
+                        to = session.email,
+                        subject = "Nuevo Lote Registrado: $codigo",
+                        bodyHtml = "<h3>Nuevo lote de cosecha registrado en AgroCafé</h3><p><b>Lote:</b> $codigo</p><p><b>Variedad:</b> $variedad</p><p><b>Kilogramos:</b> $kg Kg</p>"
+                    )
+                }
+
+                call.respondRedirect("/admin/lotes-crud")
             }
 
             // --- NUEVO: SINCRONIZACIÓN OFFLINE (RN-M-04) ---
