@@ -1080,9 +1080,11 @@ fun main() {
                     if (currentPrincipal != null) {
                         val client = HttpClient(CIO)
                         try {
-                            val userInfo: Map<String, String> = client.get("https://www.googleapis.com/oauth2/v2/userinfo") {
+                            val responseString: String = client.get("https://www.googleapis.com/oauth2/v2/userinfo") {
                                 header(HttpHeaders.Authorization, "Bearer ${currentPrincipal.accessToken}")
                             }.body()
+
+                            val userInfo = jsonFormat.decodeFromString<Map<String, String>>(responseString)
 
                             val email = userInfo["email"] ?: "usuario@agrocafe.com"
                             val name = userInfo["name"] ?: "Productor AgroCafé"
