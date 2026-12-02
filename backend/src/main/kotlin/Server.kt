@@ -284,6 +284,8 @@ fun main() {
                             input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF; }
                             .btn-primary { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
                             .btn-primary:hover { background: #1B4D3E; }
+                            .btn-name { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; margin-bottom: 5px; transition: background 0.2s; }
+                            .btn-name:hover { background: #1B4D3E; }
                             .divider { display: flex; align-items: center; text-align: center; color: #94A3B8; font-size: 12px; margin: 20px 0; }
                             .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #E2E8F0; }
                             .divider span { padding: 0 10px; }
@@ -311,6 +313,7 @@ fun main() {
                                     <label>Contraseña:</label>
                                     <input type="password" name="password" placeholder="••••••••" required />
                                 </div>
+                                <button type="button" class="btn-name">joshua montes lopez</button>
                                 <button type="submit" class="btn-primary">Iniciar Sesión</button>
                             </form>
 
