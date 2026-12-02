@@ -298,6 +298,7 @@ fun main() {
                         <div class="login-card">
                             <div class="coffee-icon">☕</div>
                             <h1>AgroCafé</h1>
+                            <p style="margin: 4px 0 6px 0; font-size: 13px; font-weight: 700; color: #2D7D46;">Juan David Gomez Gomez</p>
                             <p><b>Finca Ofelia</b> — Acceso de Propietario / Administrador</p>
                             
                             ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
@@ -502,7 +503,10 @@ fun main() {
                     </head>
                     <body>
                         <header>
-                            <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé <span style="font-size: 14px; font-weight: normal; opacity: 0.85;">| Finca Ofelia</span></h1>
+                            <div>
+                                <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé <span style="font-size: 14px; font-weight: normal; opacity: 0.85;">| Finca Ofelia</span></h1>
+                                <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">Juan David Gomez Gomez</p>
+                            </div>
                             <div class="user-info">
                                 <span>👤 <b>${session.name}</b></span>
                                 <a href="/logout" class="btn-logout">Cerrar Sesión</a>
