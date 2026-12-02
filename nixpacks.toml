@@ -1,8 +1,8 @@
 [phases.setup]
-nixPkgs = ["openjdk17", "gradle"]
+nixPkgs = ["openjdk17"]
 
 [phases.build]
-cmds = ["gradle :backend:build -x test"]
+cmds = ["cd backend && chmod +x gradlew && ./gradlew build -x test"]
 
 [phases.start]
-cmd = "gradle :backend:run"
+cmd = "cd backend && ./gradlew run"
