@@ -1,6 +1,5 @@
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
-import org.example.EmailService
 import io.ktor.server.sessions.*
 import io.ktor.server.auth.*
 import io.ktor.client.*
