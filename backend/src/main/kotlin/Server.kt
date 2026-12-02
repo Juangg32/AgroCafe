@@ -264,6 +264,7 @@ fun main() {
 
         routing {
             get("/login") {
+                val errorMsg = call.parameters["error"]
                 val html = """
                     <!DOCTYPE html>
                     <html lang="es">
@@ -272,24 +273,52 @@ fun main() {
                         <title>AgroCafé - Iniciar Sesión (Finca Ofelia)</title>
                         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
-                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; color: #2C3E50; }
-                            .login-card { background: #FFFFFF; padding: 45px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(198,124,78,0.2); }
-                            .coffee-icon { font-size: 50px; margin-bottom: 10px; display: inline-block; background: #F9F6F0; padding: 15px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin: 0 0 8px 0; font-size: 28px; font-weight: 800; letter-spacing: 0.5px; }
-                            p { color: #7F8C8D; font-size: 14px; margin-bottom: 35px; line-height: 1.5; }
-                            .btn-google { background: #FFFFFF; color: #2C1E16; border: 2px solid #E2E8F0; padding: 14px 20px; border-radius: 14px; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.2s ease; box-sizing: border-box; }
-                            .btn-google:hover { background: #F8FAFC; border-color: #C67C4E; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(198,124,78,0.15); }
-                            .footer-note { margin-top: 25px; font-size: 12px; color: #94A3B8; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #2C3E50; }
+                            .login-card { background: #FFFFFF; padding: 40px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(198,124,78,0.2); box-sizing: border-box; }
+                            .coffee-icon { font-size: 45px; margin-bottom: 5px; display: inline-block; background: #F9F6F0; padding: 12px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin: 0 0 4px 0; font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
+                            p { color: #7F8C8D; font-size: 13px; margin-bottom: 25px; line-height: 1.4; }
+                            .form-group { text-align: left; margin-bottom: 15px; }
+                            label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
+                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FAFAFA; transition: border-color 0.2s; }
+                            input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF; }
+                            .btn-primary { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
+                            .btn-primary:hover { background: #1B4D3E; }
+                            .divider { display: flex; align-items: center; text-align: center; color: #94A3B8; font-size: 12px; margin: 20px 0; }
+                            .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #E2E8F0; }
+                            .divider span { padding: 0 10px; }
+                            .btn-google { background: #FFFFFF; color: #2C1E16; border: 2px solid #E2E8F0; padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: all 0.2s ease; box-sizing: border-box; }
+                            .btn-google:hover { background: #F8FAFC; border-color: #C67C4E; }
+                            .footer-note { margin-top: 25px; font-size: 13px; color: #64748B; }
+                            .footer-note a { color: #2D7D46; font-weight: bold; text-decoration: none; }
+                            .error-banner { background: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 15px; text-align: center; }
                         </style>
                     </head>
                     <body>
                         <div class="login-card">
                             <div class="coffee-icon">☕</div>
                             <h1>AgroCafé</h1>
-                            <p><b>Finca Ofelia</b> — Sistema Comunitario de Gestión, Trazabilidad y Comercio Justo</p>
+                            <p><b>Finca Ofelia</b> — Acceso de Propietario / Administrador</p>
+                            
+                            ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
+
+                            <form method="POST" action="/login-web">
+                                <div class="form-group">
+                                    <label>Correo o Usuario de Propietario:</label>
+                                    <input type="text" name="email" placeholder="ejemplo@agrocafe.com" required />
+                                </div>
+                                <div class="form-group">
+                                    <label>Contraseña:</label>
+                                    <input type="password" name="password" placeholder="••••••••" required />
+                                </div>
+                                <button type="submit" class="btn-primary">Iniciar Sesión</button>
+                            </form>
+
+                            <div class="divider"><span>o continuar con</span></div>
+
                             <a href="/login-google" class="btn-google" id="login-btn" onclick="startLogin(event)">
-                                <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
-                               <span id="btn-text">Iniciar sesión con Google - AgroCafe</span>
+                                <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                                <span id="btn-text">Continuar con Google</span>
                             </a>
                             <script>
                                 function startLogin(e) {
@@ -300,12 +329,130 @@ fun main() {
                                     btn.style.pointerEvents = 'none';
                                 }
                             </script>
-                            <div class="footer-note">Acceso exclusivo para Administradores y Compradores autorizados.</div>
+
+                            <div class="footer-note">¿No tienes cuenta? <a href="/register-web">Regístrate como Propietario</a></div>
                         </div>
                     </body>
                     </html>
                 """.trimIndent()
                 call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/register-web") {
+                val errorMsg = call.parameters["error"]
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>AgroCafé - Crear Cuenta de Propietario</title>
+                        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+                        <style>
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #2C3E50; }
+                            .register-card { background: #FFFFFF; padding: 40px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(198,124,78,0.2); box-sizing: border-box; }
+                            .coffee-icon { font-size: 45px; margin-bottom: 5px; display: inline-block; background: #F9F6F0; padding: 12px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+                            h1 { color: #1B4D3E; margin: 0 0 4px 0; font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
+                            p { color: #7F8C8D; font-size: 13px; margin-bottom: 25px; line-height: 1.4; }
+                            .form-group { text-align: left; margin-bottom: 15px; }
+                            label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
+                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FAFAFA; transition: border-color 0.2s; }
+                            input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF; }
+                            .btn-primary { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
+                            .btn-primary:hover { background: #1B4D3E; }
+                            .footer-note { margin-top: 25px; font-size: 13px; color: #64748B; }
+                            .footer-note a { color: #2D7D46; font-weight: bold; text-decoration: none; }
+                            .error-banner { background: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 15px; text-align: center; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="register-card">
+                            <div class="coffee-icon">☕</div>
+                            <h1>Crear Cuenta</h1>
+                            <p><b>Finca Ofelia</b> — Registro de Propietario / Administrador</p>
+                            
+                            ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
+
+                            <form method="POST" action="/register-web">
+                                <div class="form-group">
+                                    <label>Nombre Completo:</label>
+                                    <input type="text" name="fullName" placeholder="ej. Don Juan Gómez" required />
+                                </div>
+                                <div class="form-group">
+                                    <label>Correo Electrónico:</label>
+                                    <input type="email" name="email" placeholder="ejemplo@agrocafe.com" required />
+                                </div>
+                                <div class="form-group">
+                                    <label>Contraseña:</label>
+                                    <input type="password" name="password" placeholder="••••••••" required />
+                                </div>
+                                <button type="submit" class="btn-primary">Registrar Cuenta de Propietario</button>
+                            </form>
+
+                            <div class="footer-note">¿Ya tienes cuenta? <a href="/login">Iniciar Sesión</a></div>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            post("/login-web") {
+                val params = call.receiveParameters()
+                val inputEmail = params["email"]?.trim() ?: ""
+                val inputPassword = params["password"] ?: ""
+
+                val matchedUser = users.find { user ->
+                    (user.username.equals(inputEmail, ignoreCase = true) ||
+                     (!user.email.isNullOrBlank() && user.email.equals(inputEmail, ignoreCase = true))) &&
+                     user.password == inputPassword
+                }
+
+                if (matchedUser != null) {
+                    val displayName = matchedUser.fullName?.takeIf { it.isNotBlank() } ?: matchedUser.username
+                    call.sessions.set(AgroUserSession(email = matchedUser.email ?: matchedUser.username, name = displayName, role = "Propietario"))
+                    call.respondRedirect("/")
+                } else {
+                    call.respondRedirect("/login?error=Correo+o+contrase%C3%B1a+incorrectos")
+                }
+            }
+
+            post("/register-web") {
+                val params = call.receiveParameters()
+                val fullName = params["fullName"]?.trim() ?: "Propietario"
+                val email = params["email"]?.trim() ?: ""
+                val password = params["password"] ?: ""
+
+                if (email.isBlank() || password.isBlank()) {
+                    call.respondRedirect("/register-web?error=Por+favor+llena+todos+los+campos")
+                    return@post
+                }
+
+                val existing = users.find { it.email.equals(email, ignoreCase = true) || it.username.equals(email, ignoreCase = true) }
+                if (existing != null) {
+                    call.respondRedirect("/register-web?error=El+correo+ya+esta+registrado")
+                    return@post
+                }
+
+                val newUser = User(
+                    username = email,
+                    password = password,
+                    role = "Propietario",
+                    fullName = fullName,
+                    email = email
+                )
+                users.add(newUser)
+                saveUsers(users)
+
+                call.sessions.set(AgroUserSession(email = email, name = fullName, role = "Propietario"))
+
+                // Enviar correo SMTP de bienvenida
+                EmailService.sendEmail(
+                    to = email,
+                    subject = "¡Bienvenido a AgroCafé, $fullName!",
+                    bodyHtml = "<h1>¡Hola $fullName!</h1><p>Has registrado exitosamente tu cuenta de Propietario de Finca Ofelia en AgroCafé.</p>"
+                )
+
+                call.respondRedirect("/")
             }
 
             get("/logout") {
