@@ -479,17 +479,23 @@ fun main() {
                     <html lang="es">
                     <head>
                         <meta charset="UTF-8">
-                        <title>AgroCafé - Panel Web Administrador y Comprador</title>
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>AgroCafé - Panel Web Administrador (Finca Ofelia)</title>
+                        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
                             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; }
-                            header { background: linear-gradient(135deg, #1B4D3E 0%, #113328 100%); color: white; padding: 24px 36px; box-shadow: 0 4px 20px rgba(27,77,62,0.15); display: flex; justify-content: space-between; align-items: center; }
+                            header { background: linear-gradient(135deg, #1B4D3E 0%, #113328 100%); color: white; padding: 20px 32px; box-shadow: 0 4px 20px rgba(27,77,62,0.15); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+                            .navbar { background: #14382D; display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 32px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
+                            .navbar a { color: #E2E8F0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 8px; transition: background 0.2s, color 0.2s; }
+                            .navbar a:hover { background: #2D7D46; color: white; }
                             .container { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
-                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 30px; }
+                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
                             .card { background: white; padding: 22px; border-radius: 18px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.1); }
                             .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.8px; }
                             .card p { margin: 0; font-size: 26px; font-weight: bold; color: #1B4D3E; }
+                            .weather-card { background: linear-gradient(135deg, #1B4D3E 0%, #2D7D46 100%); color: white; padding: 24px; border-radius: 18px; box-shadow: 0 10px 30px rgba(44,30,22,0.1); margin-bottom: 30px; display: flex; align-items: center; gap: 20px; }
                             .modules-box { background: white; padding: 35px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.1); }
-                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-top: 20px; }
+                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 20px; }
                             .module-item { padding: 22px; border: 1px solid #E2E8F0; border-radius: 16px; text-decoration: none; color: inherit; display: block; transition: all 0.2s ease; background: #FFFFFF; }
                             .module-item:hover { background-color: #F0FDF4; border-color: #2D7D46; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(45,125,70,0.12); }
                             .module-item h4 { margin: 0 0 6px 0; color: #1B4D3E; font-size: 16px; font-weight: 700; }
@@ -498,6 +504,11 @@ fun main() {
                             .user-info { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 14px; }
                             .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; transition: background 0.2s; }
                             .btn-logout:hover { background: #B71C1C; }
+                            @media (max-width: 768px) {
+                                header { padding: 16px; flex-direction: column; align-items: flex-start; }
+                                .navbar { padding: 10px 16px; }
+                                .weather-card { flex-direction: column; text-align: center; }
+                            }
                         </style>
                     </head>
                     <body>
@@ -509,10 +520,32 @@ fun main() {
                             <div class="user-info">
                                 <span>👤 <b>${session.name}</b></span>
                                 <a href="/logout" class="btn-logout">Cerrar Sesión</a>
-                                <span class="badge">🟢 Admin</span>
+                                <span class="badge">🟢 Administrador</span>
                             </div>
                         </header>
+                        <nav class="navbar">
+                            <a href="/">🏠 Dashboard</a>
+                            <a href="/admin/lotes-crud">🌱 Lotes Cosecha</a>
+                            <a href="/admin/usuarios">👤 Usuarios</a>
+                            <a href="/admin/comunidades">🏡 Comunidades</a>
+                            <a href="/admin/macrolotes">📦 Macro-lotes</a>
+                            <a href="/admin/microlotes-filtro">🔍 Micro-lotes</a>
+                            <a href="/admin/financiero">💰 Prorrateo & Precios</a>
+                            <a href="/admin/solicitudes">🛒 Solicitudes</a>
+                            <a href="/admin/ventas">📄 Ventas</a>
+                            <a href="/admin/reportes">📊 Reportes & Clima</a>
+                            <a href="/verificar/MACRO-2026" target="_blank">🔍 Portal QR</a>
+                        </nav>
                         <div class="container">
+                            <div class="weather-card">
+                                <div style="font-size: 45px;">🌤️</div>
+                                <div>
+                                    <h3 style="margin: 0 0 5px 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.9;">Clima en Finca (Tlacuilotepec, Puebla)</h3>
+                                    <div id="weather-info" style="font-size: 20px; font-weight: 800;">Cargando clima en tiempo real...</div>
+                                    <p style="margin: 4px 0 0 0; font-size: 12px; opacity: 0.85;">Condiciones óptimas para el cultivo y secado de café de altura.</p>
+                                </div>
+                            </div>
+
                             <div class="stats-grid">
                                 <div class="card">
                                     <h3>Total Productores</h3>
@@ -523,25 +556,34 @@ fun main() {
                                     <p>${totalMacro}</p>
                                 </div>
                                 <div class="card">
-                                    <h3>Alertas Climáticas Activas</h3>
-                                    <p style="color: #E65100;">1</p>
+                                    <h3>Ventas Registradas</h3>
+                                    <p>${totalVentas}</p>
                                 </div>
                             </div>
+
                             <div class="modules-box">
                                 <h2 style="margin-top: 0; color: #1B4D3E; font-size: 20px;">Módulos Administrativos y Comerciales (RN-W-01 a RN-W-13)</h2>
                                 <p style="color: #64748B; font-size: 14px;">Selecciona cualquier módulo para consultar o administrar la operación en tiempo real:</p>
                                 <div class="modules-grid">
+                                    <a href="/admin/lotes-crud" class="module-item">
+                                        <h4>🌱 Lotes de Cosecha (CRUD Protegido)</h4>
+                                        <p>Gestión segura de lotes con notificación SMTP automática por correo.</p>
+                                    </a>
                                     <a href="/admin/usuarios" class="module-item">
                                         <h4>👤 1. Gestión de Usuarios y Roles (RN-W-01)</h4>
-                                        <p>Administración de cuentas de Administradores y Compradores.</p>
+                                        <p>Administración de cuentas y permisos de administradores.</p>
                                     </a>
                                     <a href="/admin/comunidades" class="module-item">
                                         <h4>🏡 2. Comunidades y Parcelas (RN-W-03)</h4>
-                                        <p>Administrar ubicaciones y productores registrados.</p>
+                                        <p>Administrar ubicaciones, altitud y productores registrados.</p>
                                     </a>
                                     <a href="/admin/microlotes-filtro" class="module-item">
                                         <h4>📦 3. Filtros de Micro-lotes (RN-W-04 & RN-W-05)</h4>
                                         <p>Consulta avanzada por variedad, altitud y consolidación.</p>
+                                    </a>
+                                    <a href="/admin/macrolotes" class="module-item">
+                                        <h4>📦 Consolidación de Macro-lotes</h4>
+                                        <p>Agrupación comunitaria por variedad, altitud y humedad.</p>
                                     </a>
                                     <a href="/admin/financiero" class="module-item">
                                         <h4>💰 4. Prorrateo y Precios Éticos (RN-W-06 & RN-W-07)</h4>
@@ -551,6 +593,10 @@ fun main() {
                                         <h4>🛒 5. Solicitudes y Ventas (RN-W-08 & RN-W-09)</h4>
                                         <p>Gestión de pedidos de compradores y registro comercial.</p>
                                     </a>
+                                    <a href="/admin/reportes" class="module-item">
+                                        <h4>📊 Reportes & Alertas (RN-W-11 & RN-W-13)</h4>
+                                        <p>Supervisión de acopio, producción y exportación a CSV.</p>
+                                    </a>
                                     <a href="/verificar/MACRO-2026" target="_blank" class="module-item">
                                         <h4>🔍 6. Portal Público de Verificación (RN-W-10 & RN-W-12)</h4>
                                         <p>Verificar autenticidad, procedencia y trazabilidad de café.</p>
@@ -558,6 +604,37 @@ fun main() {
                                 </div>
                             </div>
                         </div>
+                        <script>
+                            if (navigator.geolocation) {
+                                navigator.geolocation.getCurrentPosition(position => {
+                                    const lat = position.coords.latitude;
+                                    const lon = position.coords.longitude;
+                                    fetch('/api/weather?lat=' + lat + '&lon=' + lon)
+                                        .then(res => res.json())
+                                        .then(data => {
+                                            if (data && data.current) {
+                                                document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
+                                            }
+                                        });
+                                }, () => {
+                                    fetch('/api/weather')
+                                        .then(res => res.json())
+                                        .then(data => {
+                                            if (data && data.current) {
+                                                document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
+                                            }
+                                        });
+                                });
+                            } else {
+                                fetch('/api/weather')
+                                    .then(res => res.json())
+                                    .then(data => {
+                                        if (data && data.current) {
+                                            document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
+                                        }
+                                    });
+                            }
+                        </script>
                     </body>
                     </html>
                 """.trimIndent()
