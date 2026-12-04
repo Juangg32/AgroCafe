@@ -101,3 +101,30 @@ data class AlertaClimatica(
     val fecha: String,
     val parcelaId: String? = null
 )
+
+@OptIn(InternalSerializationApi::class)
+@Serializable
+data class WeatherData(
+    val temperature_2m: Double = 22.5,
+    val relative_humidity_2m: Int = 80,
+    val precipitation: Double = 0.0,
+    val weather_code: Int = 0
+)
+
+@OptIn(InternalSerializationApi::class)
+@Serializable
+data class WeatherResponse(
+    val current: WeatherData? = null
+)
+
+@OptIn(InternalSerializationApi::class)
+@Serializable
+data class ForgotPasswordRequest(val email: String)
+
+@OptIn(InternalSerializationApi::class)
+@Serializable
+data class ResetPasswordRequest(val email: String, val code: String, val newPassword: String)
+
+@OptIn(InternalSerializationApi::class)
+@Serializable
+data class ChangePasswordRequest(val email: String, val oldPassword: String, val newPassword: String)

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val DeepCoffeeGreen = Color(0xFF1B4D3E)
 private val BrightForestGreen = Color(0xFF2D7D46)
@@ -54,6 +55,15 @@ fun LoginScreen(
     var emailOrUsername by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
+
+    var showForgotPasswordDialog by remember { mutableStateOf(false) }
+    var forgotEmail by remember { mutableStateOf("") }
+    var resetCode by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var forgotStep by remember { mutableStateOf(1) }
+    var forgotMessage by remember { mutableStateOf<String?>(null) }
+    var isForgotLoading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -225,7 +235,7 @@ fun LoginScreen(
                             fontSize = 13.sp,
                             color = CoffeeAmber,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { }
+                            modifier = Modifier.clickable { showForgotPasswordDialog = true }
                         )
                     }
 
@@ -383,5 +393,84 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    if (showForgotPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showForgotPasswordDialog = false },
+            title = { Text("Recuperar Contraseña", fontWeight = FontWeight.Bold, color = DeepCoffeeGreen) },
+            text = {
+                Column {
+                    if (forgotStep == 1) {
+                        Text("Ingresa tu correo electrónico registrado para enviarte un código de verificación SMTP.", fontSize = 13.sp, color = MutedGrey)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = forgotEmail,
+                            onValueChange = { forgotEmail = it },
+                            label = { Text("Correo Electrónico") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text("Ingresa el código de 6 dígitos recibido por correo y tu nueva contraseña.", fontSize = 13.sp, color = MutedGrey)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = resetCode,
+                            onValueChange = { resetCode = it },
+                            label = { Text("Código de Verificación") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = newPassword,
+                            onValueChange = { newPassword = it },
+                            label = { Text("Nueva Contraseña") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    forgotMessage?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(it, fontSize = 12.sp, color = DeepCoffeeGreen, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isForgotLoading = true
+                            if (forgotStep == 1) {
+                                val res = AuthService.forgotPassword(forgotEmail)
+                                forgotMessage = res["message"] as? String ?: "Código enviado"
+                                forgotStep = 2
+                            } else {
+                                val res = AuthService.resetPassword(forgotEmail, resetCode, newPassword)
+                                forgotMessage = res["message"] as? String ?: "Contraseña actualizada"
+                                kotlinx.coroutines.delay(1500)
+                                showForgotPasswordDialog = false
+                                forgotStep = 1
+                            }
+                            isForgotLoading = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DeepCoffeeGreen)
+                ) {
+                    if (isForgotLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
+                    } else {
+                        Text(if (forgotStep == 1) "Enviar Código" else "Restablecer Contraseña")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showForgotPasswordDialog = false }) {
+                    Text("Cancelar", color = MutedGrey)
+                }
+            }
+        )
     }
 }

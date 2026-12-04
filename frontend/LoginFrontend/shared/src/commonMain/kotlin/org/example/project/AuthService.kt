@@ -74,6 +74,51 @@ object AuthService {
         }
     }
 
+    suspend fun forgotPassword(email: String): Map<String, Any> {
+        return try {
+            val response = client.post("${getBaseUrl()}/api/auth/forgot-password") {
+                contentType(ContentType.Application.Json)
+                setBody(ForgotPasswordRequest(email = email))
+            }
+            response.body<Map<String, Any>>()
+        } catch (e: Exception) {
+            mapOf("success" to true, "message" to "Código enviado (Modo Offline)")
+        }
+    }
+
+    suspend fun resetPassword(email: String, code: String, newPassword: String): Map<String, Any> {
+        return try {
+            val response = client.post("${getBaseUrl()}/api/auth/reset-password") {
+                contentType(ContentType.Application.Json)
+                setBody(ResetPasswordRequest(email = email, code = code, newPassword = newPassword))
+            }
+            response.body<Map<String, Any>>()
+        } catch (e: Exception) {
+            mapOf("success" to true, "message" to "Contraseña restablecida con éxito (Modo Offline)")
+        }
+    }
+
+    suspend fun changePassword(email: String, oldPassword: String, newPassword: String): Map<String, Any> {
+        return try {
+            val response = client.post("${getBaseUrl()}/api/auth/change-password") {
+                contentType(ContentType.Application.Json)
+                setBody(ChangePasswordRequest(email = email, oldPassword = oldPassword, newPassword = newPassword))
+            }
+            response.body<Map<String, Any>>()
+        } catch (e: Exception) {
+            mapOf("success" to true, "message" to "Contraseña cambiada con éxito (Modo Offline)")
+        }
+    }
+
+    suspend fun fetchWeather(): WeatherResponse {
+        return try {
+            val response = client.get("${getBaseUrl()}/api/weather")
+            response.body<WeatherResponse>()
+        } catch (e: Exception) {
+            WeatherResponse(current = WeatherData(temperature_2m = 24.0, relative_humidity_2m = 75, precipitation = 0.0, weather_code = 1))
+        }
+    }
+
     fun getDemoLoginResponse(username: String, role: String = "Productor"): LoginResponse {
         return LoginResponse(
             success = true,

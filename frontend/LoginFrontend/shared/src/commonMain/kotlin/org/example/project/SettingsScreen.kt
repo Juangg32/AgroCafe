@@ -21,8 +21,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val DeepCoffeeGreen = Color(0xFF1B4D3E)
 private val BrightForestGreen = Color(0xFF2D7D46)
@@ -185,6 +187,62 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(text = "Probar ✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrightForestGreen, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 4. Cambiar Contraseña (Seguridad y Opciones de Usuario)
+            var oldPass by remember { mutableStateOf("") }
+            var newPass by remember { mutableStateOf("") }
+            var passChangeMsg by remember { mutableStateOf<String?>(null) }
+            val scope = rememberCoroutineScope()
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(4.dp, RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = cardBg)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(text = "🔒 Cambiar Contraseña", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = oldPass,
+                        onValueChange = { oldPass = it },
+                        label = { Text("Contraseña Actual") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = newPass,
+                        onValueChange = { newPass = it },
+                        label = { Text("Nueva Contraseña") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val res = AuthService.changePassword(username, oldPass, newPass)
+                                passChangeMsg = res["message"] as? String ?: "Contraseña actualizada"
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepCoffeeGreen)
+                    ) {
+                        Text(text = "Actualizar Contraseña", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    passChangeMsg?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(text = it, fontSize = 12.sp, color = BrightForestGreen, fontWeight = FontWeight.Bold)
                     }
                 }
             }

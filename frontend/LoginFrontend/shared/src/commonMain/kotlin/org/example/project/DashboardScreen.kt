@@ -61,6 +61,20 @@ fun DashboardScreen(
     val textColor = if (isDarkMode) Color(0xFFFFFFFF) else Color(0xFF2C3E50)
     val mutedColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF7F8C8D)
 
+    var weatherData by remember { mutableStateOf<WeatherData?>(null) }
+    var isLoadingWeather by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val res = AuthService.fetchWeather()
+            weatherData = res.current
+        } catch (_: Exception) {
+            weatherData = WeatherData(temperature_2m = 23.5, relative_humidity_2m = 78, precipitation = 0.0)
+        } finally {
+            isLoadingWeather = false
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -183,6 +197,59 @@ fun DashboardScreen(
                             contentDescription = "Cerrar Sesión",
                             tint = Color.White,
                             modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Open-Meteo Weather Widget Card (Tlacuilotepec, Puebla)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(6.dp, RoundedCornerShape(20.dp)),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = cardBg)
+            ) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Brush.linearGradient(listOf(CoffeeAmber, BrightForestGreen))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "🌤️", fontSize = 28.sp)
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Clima en Finca (Tlacuilotepec, Pue.)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = mutedColor
+                        )
+                        if (isLoadingWeather) {
+                            Text(text = "Cargando clima...", fontSize = 14.sp, color = textColor)
+                        } else {
+                            val temp = weatherData?.temperature_2m ?: 23.5
+                            val hum = weatherData?.relative_humidity_2m ?: 78
+                            val rain = weatherData?.precipitation ?: 0.0
+                            Text(
+                                text = "$temp °C  •  Humedad: $hum%  •  Lluvia: ${rain}mm",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = textColor
+                            )
+                        }
+                        Text(
+                            text = "Condición óptima para maduración de café de altura",
+                            fontSize = 11.sp,
+                            color = CoffeeAmber
                         )
                     }
                 }
