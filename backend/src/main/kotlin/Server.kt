@@ -263,18 +263,20 @@ fun main() {
                     <html lang="es">
                     <head>
                         <meta charset="UTF-8">
-                        <title>AgroCafé - Iniciar Sesión (Finca Ofelia)</title>
+                        <title>AgroCafé - Iniciar Sesión</title>
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
                         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
-                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #2C3E50; }
-                            .login-card { background: #FFFFFF; padding: 40px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(198,124,78,0.2); box-sizing: border-box; }
+                            * { box-sizing: border-box; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #2C3E50; }
+                            .login-card { background: #FFFFFF; padding: 40px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 440px; text-align: center; border: 1px solid rgba(198,124,78,0.2); }
                             .coffee-icon { font-size: 45px; margin-bottom: 5px; display: inline-block; background: #F9F6F0; padding: 12px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
                             h1 { color: #1B4D3E; margin: 0 0 4px 0; font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
                             p { color: #7F8C8D; font-size: 13px; margin-bottom: 25px; line-height: 1.4; }
                             .form-group { text-align: left; margin-bottom: 15px; }
                             label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
-                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FAFAFA; transition: border-color 0.2s; }
-                            input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF; }
+                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; transition: border-color 0.2s; }
+                            input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF !important; }
                             .btn-primary { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
                             .btn-primary:hover { background: #1B4D3E; }
                             .divider { display: flex; align-items: center; text-align: center; color: #94A3B8; font-size: 12px; margin: 20px 0; }
