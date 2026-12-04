@@ -50,7 +50,6 @@ fun DashboardScreen(
 
     val displayName = if (username.isNotBlank()) username else "Productor"
 
-    // Colores dinámicos para Modo Claro y Modo Oscuro
     val bgColors = if (isDarkMode) {
         listOf(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF090D16))
     } else {
@@ -75,7 +74,7 @@ fun DashboardScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(
@@ -86,388 +85,416 @@ fun DashboardScreen(
                 )
             )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp)
-        ) {
-            Spacer(modifier = Modifier.height(16.dp))
+        val isDesktop = maxWidth > 840.dp
 
-            // User Header & Role Badge
+        if (isDesktop) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(32.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .shadow(4.dp, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = "☕", fontSize = 28.sp)
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            text = "¡Hola, $displayName!",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                        Surface(
-                            color = CoffeeAmber,
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.padding(top = 2.dp)
-                        ) {
-                            Text(
-                                text = roleBadge,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isOnline) Color(0xFF4CAF50) else Color(0xFFFF9800))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (isOnline) "En Línea" else "Sin Conexión / Offline",
-                                fontSize = 10.sp,
-                                color = Color.White.copy(alpha = 0.9f)
-                            )
-                        }
-                    }
+                Column(modifier = Modifier.weight(1.2f)) {
+                    UserHeader(displayName, roleBadge, isOnline, onOpenSettings, onToggleTheme, onLogout)
+                    Spacer(modifier = Modifier.height(24.dp))
+                    WeatherCard(weatherData, isLoadingWeather, cardBg, textColor, mutedColor)
+                    Spacer(modifier = Modifier.height(24.dp))
+                    MetricsSection(role, cardBg, textColor, mutedColor)
                 }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Configuración",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onToggleTheme,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
-                    ) {
-                        Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 15.sp)
-                    }
-
-                    IconButton(
-                        onClick = onLogout,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = "Cerrar Sesión",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                Column(modifier = Modifier.weight(1.1f)) {
+                    ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, cardBg, textColor, mutedColor)
+                    Spacer(modifier = Modifier.height(24.dp))
+                    LogoutButton(onLogout)
                 }
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Open-Meteo Weather Widget Card (Tlacuilotepec, Puebla)
-            Card(
+        } else {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(6.dp, RoundedCornerShape(20.dp)),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Brush.linearGradient(listOf(CoffeeAmber, BrightForestGreen))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = "🌤️", fontSize = 28.sp)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Clima en Finca (Tlacuilotepec, Pue.)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = mutedColor
-                        )
-                        if (isLoadingWeather) {
-                            Text(text = "Cargando clima...", fontSize = 14.sp, color = textColor)
-                        } else {
-                            val temp = weatherData?.temperature_2m ?: 23.5
-                            val hum = weatherData?.relative_humidity_2m ?: 78
-                            val rain = weatherData?.precipitation ?: 0.0
-                            Text(
-                                text = "$temp °C  •  Humedad: $hum%  •  Lluvia: ${rain}mm",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = textColor
-                            )
-                        }
-                        Text(
-                            text = "Condición óptima para maduración de café de altura",
-                            fontSize = 11.sp,
-                            color = CoffeeAmber
-                        )
-                    }
-                }
+                UserHeader(displayName, roleBadge, isOnline, onOpenSettings, onToggleTheme, onLogout)
+                Spacer(modifier = Modifier.height(20.dp))
+                WeatherCard(weatherData, isLoadingWeather, cardBg, textColor, mutedColor)
+                Spacer(modifier = Modifier.height(24.dp))
+                ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, cardBg, textColor, mutedColor)
+                Spacer(modifier = Modifier.height(24.dp))
+                MetricsSection(role, cardBg, textColor, mutedColor)
+                Spacer(modifier = Modifier.height(28.dp))
+                LogoutButton(onLogout)
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Quick Actions Title
-            Text(
-                text = "Acciones Principales & Módulos",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Sensor 1: Barcode / QR Scanner Card
-            Card(
+@Composable
+private fun UserHeader(
+    displayName: String,
+    roleBadge: String,
+    isOnline: Boolean,
+    onOpenSettings: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onLogout: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clickable { onOpenScanner() },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg)
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .shadow(4.dp, CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier.padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Text(text = "☕", fontSize = 28.sp)
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column {
+                Text(
+                    text = "¡Hola, $displayName!",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1
+                )
+                Surface(
+                    color = CoffeeAmber,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.padding(top = 2.dp)
                 ) {
+                    Text(
+                        text = roleBadge,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(BrightForestGreen.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = "📷", fontSize = 26.sp)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Escáner de Lotes & Sacos",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = textColor
-                        )
-                        Text(
-                            text = "Escanear códigos de barras de paquetes y entregas en campo",
-                            fontSize = 12.sp,
-                            color = mutedColor
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Abrir",
-                        tint = BrightForestGreen
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (isOnline) Color(0xFF4CAF50) else Color(0xFFFF9800))
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isOnline) "En Línea" else "Sin Conexión / Offline",
+                        fontSize = 10.sp,
+                        color = Color.White.copy(alpha = 0.9f)
                     )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
-            // Agronomic Capture Card (RN-M-02)
-            Card(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            IconButton(
+                onClick = onOpenSettings,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clickable { onOpenAgronomicCapture() },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg)
-            ) {
-                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(DeepCoffeeGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                        Text(text = "📝", fontSize = 26.sp)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Registro Agronómico", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
-                        Text(text = "Formulario de cosecha, humedad y altitud (RN-M-02)", fontSize = 12.sp, color = mutedColor)
-                    }
-                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = DeepCoffeeGreen)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Micro-lotes Card (RN-M-06)
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clickable { onOpenMicroLots() },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg)
-            ) {
-                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(CoffeeAmber.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                        Text(text = "📦", fontSize = 26.sp)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Consulta de Micro-lotes", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
-                        Text(text = "Ver estado de lotes en secado y recepción (RN-M-06)", fontSize = 12.sp, color = mutedColor)
-                    }
-                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = CoffeeAmber)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Notifications Card (RN-M-08)
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clickable { onOpenNotifications() },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg)
-            ) {
-                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(BrightForestGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                        Text(text = "🔔", fontSize = 26.sp)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Centro de Notificaciones & Clima", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
-                        Text(text = "Alertas de lluvia y avisos agrícolas (RN-M-08)", fontSize = 12.sp, color = mutedColor)
-                    }
-                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = BrightForestGreen)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Role-Specific Section Header
-            Text(
-                text = "Panel de Control: $role",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Role Metrics Grid (Productor / Recolector de Campo)
-            when (role) {
-                "Propietario", "Productor" -> {
-                    MetricCard("Mis Parcelas", "3 Parcelas Finca El Mirador", "Variedad Caturra y Typica", Icons.Default.Place, cardBg, textColor, mutedColor)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    MetricCard("Estado de Micro-lotes", "2 Lotes en Secado", "Trazabilidad activa", Icons.Default.CheckCircle, cardBg, textColor, mutedColor)
-                }
-                else -> {
-                    MetricCard("Jornal Recolectado", "18 Kg", "Corte del día registrado", Icons.Default.Favorite, cardBg, textColor, mutedColor)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    MetricCard("Parcelas Asignadas", "Sector Norte - Lote 2", "Acceso autorizado", Icons.Default.Home, cardBg, textColor, mutedColor)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Weather Alert Banner (RN-M-08)
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(4.dp, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF33271A) else Color(0xFFFFF3E0))
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(text = "🌧️", fontSize = 28.sp)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Alerta Climática: Lluvia Próxima",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = if (isDarkMode) Color(0xFFFFB74D) else Color(0xFFE65100)
-                        )
-                        Text(
-                            text = "Se pronostica precipitación en tu zona. Protege el café en secado.",
-                            fontSize = 12.sp,
-                            color = if (isDarkMode) Color(0xFFFFCC80) else Color(0xFFBF360C)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Logout Button
-            Button(
-                onClick = onLogout,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.2f))
             ) {
                 Icon(
-                    imageVector = Icons.Default.ExitToApp,
-                    contentDescription = null,
-                    tint = Color.White
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Cerrar Sesión",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Configuración",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            IconButton(
+                onClick = onToggleTheme,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.2f))
+            ) {
+                Text(text = "☀️", fontSize = 15.sp)
+            }
+
+            IconButton(
+                onClick = onLogout,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.2f))
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                    contentDescription = "Cerrar Sesión",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun WeatherCard(weatherData: WeatherData?, isLoadingWeather: Boolean, cardBg: Color, textColor: Color, mutedColor: Color) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(6.dp, RoundedCornerShape(20.dp)),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBg)
+    ) {
+        Row(
+            modifier = Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.linearGradient(listOf(CoffeeAmber, BrightForestGreen))),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "🌤️", fontSize = 28.sp)
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Clima en Finca (Tlacuilotepec, Pue.)",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = mutedColor
+                )
+                if (isLoadingWeather) {
+                    Text(text = "Cargando clima...", fontSize = 14.sp, color = textColor)
+                } else {
+                    val temp = weatherData?.temperature_2m ?: 23.5
+                    val hum = weatherData?.relative_humidity_2m ?: 78
+                    val rain = weatherData?.precipitation ?: 0.0
+                    Text(
+                        text = "$temp °C  •  Humedad: $hum%  •  Lluvia: ${rain}mm",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = textColor
+                    )
+                }
+                Text(
+                    text = "Condición óptima para maduración de café de altura",
+                    fontSize = 11.sp,
+                    color = CoffeeAmber
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModulesSection(
+    onOpenScanner: () -> Unit,
+    onOpenAgronomicCapture: () -> Unit,
+    onOpenMicroLots: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    cardBg: Color,
+    textColor: Color,
+    mutedColor: Color
+) {
+    Column {
+        Text(
+            text = "Acciones Principales & Módulos",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Card 1: Scanner
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clickable { onOpenScanner() },
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg)
+        ) {
+            Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(DeepCoffeeGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                    Text(text = "📷", fontSize = 26.sp)
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Escáner de Códigos QR & Barras", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(text = "Escanear costales y validar trazabilidad en campo", fontSize = 12.sp, color = mutedColor)
+                }
+                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = DeepCoffeeGreen)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Card 2: Agronomic Capture
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clickable { onOpenAgronomicCapture() },
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg)
+        ) {
+            Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(BrightForestGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                    Text(text = "🌱", fontSize = 26.sp)
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Captura Agronómica de Cosecha", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(text = "Registro rápido offline con colas de sincronización (RN-M-02)", fontSize = 12.sp, color = mutedColor)
+                }
+                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = BrightForestGreen)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Card 3: Micro-lotes
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clickable { onOpenMicroLots() },
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg)
+        ) {
+            Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(CoffeeAmber.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                    Text(text = "📦", fontSize = 26.sp)
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Consulta de Micro-lotes", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(text = "Ver estado de lotes en secado y recepción (RN-M-06)", fontSize = 12.sp, color = mutedColor)
+                }
+                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = CoffeeAmber)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Card 4: Notifications
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clickable { onOpenNotifications() },
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg)
+        ) {
+            Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(BrightForestGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                    Text(text = "🔔", fontSize = 26.sp)
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Centro de Notificaciones & Clima", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(text = "Alertas de lluvia y avisos agrícolas (RN-M-08)", fontSize = 12.sp, color = mutedColor)
+                }
+                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = BrightForestGreen)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricsSection(role: String, cardBg: Color, textColor: Color, mutedColor: Color) {
+    Column {
+        Text(
+            text = "Panel de Control: $role",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        when (role) {
+            "Propietario", "Productor" -> {
+                MetricCard("Mis Parcelas", "3 Parcelas Finca El Mirador", "Variedad Caturra y Typica", Icons.Default.Place, cardBg, textColor, mutedColor)
+                Spacer(modifier = Modifier.height(12.dp))
+                MetricCard("Estado de Micro-lotes", "2 Lotes en Secado", "Trazabilidad activa", Icons.Default.CheckCircle, cardBg, textColor, mutedColor)
+            }
+            else -> {
+                MetricCard("Jornal Recolectado", "18 Kg", "Corte del día registrado", Icons.Default.Favorite, cardBg, textColor, mutedColor)
+                Spacer(modifier = Modifier.height(12.dp))
+                MetricCard("Parcelas Asignadas", "Sector Norte - Lote 2", "Acceso autorizado", Icons.Default.Home, cardBg, textColor, mutedColor)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(4.dp, RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = if (isDarkModeStatic() == true) Color(0xFF33271A) else Color(0xFFFFF3E0))
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "🌧️", fontSize = 28.sp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Alerta Climática: Lluvia Próxima",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = Color(0xFFE65100)
+                    )
+                    Text(
+                        text = "Se pronostica precipitación en tu zona. Protege el café en secado.",
+                        fontSize = 12.sp,
+                        color = Color(0xFFBF360C)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LogoutButton(onLogout: () -> Unit) {
+    Button(
+        onClick = onLogout,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+            contentDescription = null,
+            tint = Color.White
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "Cerrar Sesión",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
     }
 }
 
@@ -507,3 +534,6 @@ private fun MetricCard(title: String, value: String, description: String, icon: 
         }
     }
 }
+
+@Composable
+private fun isDarkModeStatic(): Boolean? = null
