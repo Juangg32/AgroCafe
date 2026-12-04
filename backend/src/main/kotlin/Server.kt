@@ -867,9 +867,11 @@ fun main() {
             }
 
             get("/api/weather") {
+                val lat = call.parameters["lat"] ?: "20.25"
+                val lon = call.parameters["lon"] ?: "-97.75"
                 val client = HttpClient(CIO)
                 try {
-                    val responseString: String = client.get("https://api.open-meteo.com/v1/forecast?latitude=20.25&longitude=-97.75&current=temperature_2m,relative_humidity_2m,precipitation,weather_code").body()
+                    val responseString: String = client.get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,precipitation,weather_code").body()
                     call.respondText(responseString, ContentType.Application.Json)
                 } catch (e: Exception) {
                     call.respondText("{\"error\":\"No se pudo obtener el clima: ${e.localizedMessage}\"}", ContentType.Application.Json)
@@ -1217,11 +1219,14 @@ fun main() {
                     <head>
                         <meta charset="UTF-8">
                         <title>AgroCafé - Reportes & Alertas (RN-W-11 & RN-W-13)</title>
+                        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
                             body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
                             .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
                             h1 { color: #1B4D3E; margin-top: 0; }
                             .card { background: #FFF7ED; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid #FFEDD5; }
+                            .btn-csv { background: #2D7D46; color: white; padding: 12px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; font-weight: bold; }
+                            .btn-csv:hover { background: #1B4D3E; }
                             .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
                         </style>
                     </head>
@@ -1230,6 +1235,9 @@ fun main() {
                             <a href="/" class="back">← Volver al Panel Principal</a>
                             <h1>📊 Reportes Administrativos & Alertas Climáticas (RN-W-11 & RN-W-13)</h1>
                             <p>Supervisión de acopio, producción, trazabilidad y umbrales de lluvia.</p>
+                            
+                            <a href="/admin/reportes/csv" class="btn-csv">📥 Exportar Reporte de Cosechas en CSV / Excel</a>
+
                             <div class="card">
                                 <h3 style="color: #C2410C; margin-top:0;">Alertas Climáticas Activas (${alertasStore.size})</h3>
                                 ${alertasStore.joinToString("") { "<p><b>${it.titulo}:</b> ${it.mensaje} (${it.fecha})</p>" }}
@@ -1239,6 +1247,18 @@ fun main() {
                     </html>
                 """.trimIndent()
                 call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/admin/reportes/csv") {
+                val csvHeader = "ID,Productor,Variedad,Kilogramos,Comunidad,Fecha\n"
+                val csvRows = cosechasStore.joinToString("\n") { 
+                    "${it.id},${it.productorUsername},${it.variedad},${it.kilogramos},${it.comunidad},${it.fechaCorte}"
+                }
+                call.respondBytes(
+                    bytes = (csvHeader + csvRows).toByteArray(Charsets.UTF_8),
+                    contentType = ContentType.Text.CSV,
+                    status = HttpStatusCode.OK
+                )
             }
 
             // --- SUB-MÓDULO 1: GESTIÓN DE USUARIOS Y ROLES (RN-W-01) ---
