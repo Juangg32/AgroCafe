@@ -2,7 +2,6 @@ import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.coroutines.*
 import io.ktor.server.sessions.*
-import io.ktor.server.auth.*
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.request.*
@@ -250,25 +249,7 @@ fun main() {
             }
         }
 
-        install(Authentication) {
-            oauth("google-oauth") {
-                client = HttpClient(CIO)
-                providerLookup = {
-                    OAuthServerSettings.OAuth2ServerSettings(
-                        name = "google",
-                        authorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth",
-                        accessTokenUrl = "https://oauth2.googleapis.com/token",
-                        requestMethod = HttpMethod.Post,
-                        clientId = System.getenv("GOOGLE_CLIENT_ID") ?: "demo-client-id",
-                        clientSecret = System.getenv("GOOGLE_CLIENT_SECRET") ?: "demo-client-secret",
-                        defaultScopes = listOf("https://www.googleapis.com/auth/userinfo.profile", "https://www.googleapis.com/auth/userinfo.email")
-                    )
-                }
-                urlProvider = {
-                    System.getenv("CALLBACK_URL") ?: "https://agrocafe-production.up.railway.app/callback"
-                }
-            }
-        }
+
 
         install(ContentNegotiation) {
             json(jsonFormat)
@@ -1332,45 +1313,71 @@ fun main() {
                 call.respondText(html, ContentType.Text.Html)
             }
 
-            // --- REQUISITO 2: AUTENTICACIÓN GOOGLE OAUTH 2.0 ---
-            authenticate("google-oauth") {
-                get("/login-google") {
-                    // Redirige a Google OAuth automáticamente
+            // --- REQUISITO 2: AUTENTICACIÓN GOOGLE OAUTH 2.0 (DIRECTA Y ROBUSTA) ---
+            get("/login-google") {
+                val clientId = System.getenv("GOOGLE_CLIENT_ID") ?: "demo-client-id"
+                val redirectUri = System.getenv("CALLBACK_URL") ?: "https://agrocafe-production.up.railway.app/callback"
+                val googleAuthUrl = "https://accounts.google.com/o/oauth2/v2/auth?client_id=$clientId&redirect_uri=$redirectUri&response_type=code&scope=email%20profile"
+                call.respondRedirect(googleAuthUrl)
+            }
+
+            get("/callback") {
+                val code = call.parameters["code"]
+                if (code.isNullOrBlank()) {
+                    call.respondRedirect("/login?error=Error+de+autenticacion+con+Google")
+                    return@get
                 }
 
-                get("/callback") {
-                    val currentPrincipal: OAuthAccessTokenResponse.OAuth2? = call.principal()
-                    if (currentPrincipal != null) {
-                        val client = HttpClient(CIO)
-                        try {
-                            val responseString = client.get("https://www.googleapis.com/oauth2/v2/userinfo") {
-                                header(HttpHeaders.Authorization, "Bearer ${currentPrincipal.accessToken}")
-                            }.body<String>()
+                val clientId = System.getenv("GOOGLE_CLIENT_ID") ?: "demo-client-id"
+                val clientSecret = System.getenv("GOOGLE_CLIENT_SECRET") ?: "demo-client-secret"
+                val redirectUri = System.getenv("CALLBACK_URL") ?: "https://agrocafe-production.up.railway.app/callback"
 
-                            val userInfo = jsonFormat.decodeFromString<Map<String, String>>(responseString)
-
-                            val email = userInfo["email"] ?: "usuario@agrocafe.com"
-                            val name = userInfo["name"] ?: "Propietario AgroCafé"
-
-                            call.sessions.set(AgroUserSession(email = email, name = name, role = "Propietario"))
-
-                            GlobalScope.launch(Dispatchers.IO) {
-                                EmailService.sendEmail(
-                                    to = email,
-                                    subject = "¡Bienvenido a AgroCafé, $name!",
-                                    bodyHtml = "<h1>¡Hola $name!</h1><p>Has iniciado sesión exitosamente mediante Google OAuth 2.0 en AgroCafé.</p>"
-                                )
-                            }
-
-                            call.respondRedirect("/")
-                        } catch (e: Exception) {
-                            call.respondText("Error obteniendo perfil de Google: ${e.localizedMessage}", ContentType.Text.Plain)
-                        } finally {
-                            client.close()
-                        }
-                    } else {
-                        call.respondText("Error de autenticación OAuth con Google", ContentType.Text.Plain)
+                val client = HttpClient(CIO)
+                try {
+                    val tokenResponse = client.post("https://oauth2.googleapis.com/token") {
+                        contentType(ContentType.Application.FormUrlEncoded)
+                        setBody(
+                            listOf(
+                                "code" to code,
+                                "client_id" to clientId,
+                                "client_secret" to clientSecret,
+                                "redirect_uri" to redirectUri,
+                                "grant_type" to "authorization_code"
+                            ).formUrlEncode()
+                        )
                     }
+
+                    val tokenString: String = tokenResponse.body()
+                    val tokenBody = jsonFormat.decodeFromString<Map<String, String>>(tokenString)
+                    val accessToken = tokenBody["access_token"]
+
+                    if (!accessToken.isNullOrBlank()) {
+                        val userInfoString: String = client.get("https://www.googleapis.com/oauth2/v2/userinfo") {
+                            header(HttpHeaders.Authorization, "Bearer $accessToken")
+                        }.body()
+
+                        val userInfo = jsonFormat.decodeFromString<Map<String, String>>(userInfoString)
+                        val email = userInfo["email"] ?: "propietario@agrocafe.com"
+                        val name = userInfo["name"] ?: "Propietario Finca Ofelia"
+
+                        call.sessions.set(AgroUserSession(email = email, name = name, role = "Propietario"))
+
+                        GlobalScope.launch(Dispatchers.IO) {
+                            EmailService.sendEmail(
+                                to = email,
+                                subject = "¡Bienvenido a AgroCafé, $name!",
+                                bodyHtml = "<h1>¡Hola $name!</h1><p>Has iniciado sesión exitosamente mediante Google OAuth 2.0 en AgroCafé como Propietario.</p>"
+                            )
+                        }
+
+                        call.respondRedirect("/")
+                    } else {
+                        call.respondRedirect("/login?error=No+se+pudo+obtener+token+de+Google")
+                    }
+                } catch (e: Exception) {
+                    call.respondRedirect("/login?error=Excepcion+Google+OAuth")
+                } finally {
+                    client.close()
                 }
             }
 
