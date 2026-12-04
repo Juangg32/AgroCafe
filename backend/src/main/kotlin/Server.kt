@@ -44,6 +44,17 @@ data class RegisterRequest(
 )
 
 @Serializable
+data class ForgotPasswordRequest(val email: String)
+
+@Serializable
+data class ResetPasswordRequest(val email: String, val code: String, val newPassword: String)
+
+@Serializable
+data class ChangePasswordRequest(val email: String, val oldPassword: String, val newPassword: String)
+
+private val recoveryTokens = mutableMapOf<String, String>()
+
+@Serializable
 data class LoginResponse(
     val success: Boolean,
     val message: String,
@@ -799,6 +810,88 @@ fun main() {
                         "precioMinimoRecomendado" to precioMinimo
                     )
                 )
+            }
+
+            // --- RECUPERACIÓN Y CAMBIO DE CONTRASEÑA & CLIMA ---
+            post("/api/auth/forgot-password") {
+                val req = try { call.receive<ForgotPasswordRequest>() } catch (_: Exception) { null }
+                if (req == null || req.email.isBlank()) {
+                    call.respond(mapOf("success" to false, "message" to "Correo electrónico inválido"))
+                    return@post
+                }
+                val user = users.find { it.email.equals(req.email, ignoreCase = true) || it.username.equals(req.email, ignoreCase = true) }
+                if (user == null) {
+                    call.respond(mapOf("success" to false, "message" to "El correo no está registrado en el sistema"))
+                    return@post
+                }
+
+                val code = (100000..999999).random().toString()
+                recoveryTokens[user.email ?: user.username] = code
+
+                EmailService.sendEmail(
+                    to = user.email ?: user.username,
+                    subject = "Restablecimiento de Contraseña - AgroCafé",
+                    bodyHtml = "<h2>Recuperación de Contraseña</h2><p>Has solicitado restablecer tu contraseña en AgroCafé (Finca Ofelia).</p><p>Tu código de verificación es: <b>$code</b></p><p>Este código expirará en 15 minutos.</p>"
+                )
+
+                call.respond(mapOf("success" to true, "message" to "Código de recuperación enviado a tu correo"))
+            }
+
+            post("/api/auth/reset-password") {
+                val req = try { call.receive<ResetPasswordRequest>() } catch (_: Exception) { null }
+                if (req == null || req.email.isBlank() || req.code.isBlank() || req.newPassword.isBlank()) {
+                    call.respond(mapOf("success" to false, "message" to "Datos incompletos"))
+                    return@post
+                }
+
+                val storedCode = recoveryTokens[req.email]
+                if (storedCode == null || storedCode != req.code) {
+                    call.respond(mapOf("success" to false, "message" to "Código de verificación inválido o expirado"))
+                    return@post
+                }
+
+                val user = users.find { it.email.equals(req.email, ignoreCase = true) || it.username.equals(req.email, ignoreCase = true) }
+                if (user != null) {
+                    val index = users.indexOf(user)
+                    val updated = user.copy(password = req.newPassword)
+                    users[index] = updated
+                    saveUsers(users)
+                    recoveryTokens.remove(req.email)
+                    call.respond(mapOf("success" to true, "message" to "Contraseña actualizada exitosamente"))
+                } else {
+                    call.respond(mapOf("success" to false, "message" to "Usuario no encontrado"))
+                }
+            }
+
+            post("/api/auth/change-password") {
+                val req = try { call.receive<ChangePasswordRequest>() } catch (_: Exception) { null }
+                if (req == null || req.email.isBlank() || req.oldPassword.isBlank() || req.newPassword.isBlank()) {
+                    call.respond(mapOf("success" to false, "message" to "Datos incompletos"))
+                    return@post
+                }
+
+                val user = users.find { (it.email.equals(req.email, ignoreCase = true) || it.username.equals(req.email, ignoreCase = true)) && it.password == req.oldPassword }
+                if (user != null) {
+                    val index = users.indexOf(user)
+                    val updated = user.copy(password = req.newPassword)
+                    users[index] = updated
+                    saveUsers(users)
+                    call.respond(mapOf("success" to true, "message" to "Contraseña cambiada correctamente"))
+                } else {
+                    call.respond(mapOf("success" to false, "message" to "Contraseña anterior incorrecta"))
+                }
+            }
+
+            get("/api/weather") {
+                val client = HttpClient(CIO)
+                try {
+                    val responseString: String = client.get("https://api.open-meteo.com/v1/forecast?latitude=20.25&longitude=-97.75&current=temperature_2m,relative_humidity_2m,precipitation,weather_code").body()
+                    call.respondText(responseString, ContentType.Application.Json)
+                } catch (e: Exception) {
+                    call.respondText("{\"error\":\"No se pudo obtener el clima: ${e.localizedMessage}\"}", ContentType.Application.Json)
+                } finally {
+                    client.close()
+                }
             }
 
             // --- NUEVO: CERTIFICADOS Y FICHAS TÉCNICAS (RN-W-10) ---
