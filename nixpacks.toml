@@ -2,7 +2,7 @@
 nixPkgs = ["openjdk17"]
 
 [phases.build]
-cmds = ["cd backend && chmod +x gradlew && ./gradlew installDist -x test"]
+cmds = ["cd backend && chmod +x gradlew && ./gradlew build -x test"]
 
 [phases.start]
-cmd = "cd backend && ./build/install/logue-backend/bin/logue-backend"
+cmd = "cd backend && ./gradlew run"
