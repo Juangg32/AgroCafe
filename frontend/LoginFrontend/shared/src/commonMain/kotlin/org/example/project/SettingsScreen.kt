@@ -4,19 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.default.Info
-import androidx.compose.material.icons.default.Refresh
-import androidx.compose.material.icons.default.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -28,13 +23,13 @@ import kotlinx.coroutines.launch
 
 private val DeepCoffeeGreen = Color(0xFF1B4D3E)
 private val BrightForestGreen = Color(0xFF2D7D46)
-private val CoffeeAmber = Color(0xFFC67C4E)
 private val WarmBackground = Color(0xFFF9F6F0)
 
 @Composable
 fun SettingsScreen(
     username: String,
     role: String,
+    email: String = "",
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
     onTriggerBiometrics: () -> Unit,
@@ -113,7 +108,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = CoffeeAmber)
+                        Text(text = "🔄", fontSize = 22.sp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = "Sincronización Offline", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
@@ -230,7 +225,8 @@ fun SettingsScreen(
                     Button(
                         onClick = {
                             scope.launch {
-                                val res = AuthService.changePassword(username, oldPass, newPass)
+                                val targetIdentifier = email.ifBlank { username }
+                                val res = AuthService.changePassword(targetIdentifier, oldPass, newPass)
                                 passChangeMsg = res["message"] as? String ?: "Contraseña actualizada"
                             }
                         },
@@ -261,7 +257,7 @@ fun SettingsScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = DeepCoffeeGreen)
+                    Text(text = "ℹ️", fontSize = 22.sp)
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
                         Text(text = "AgroCafé Mobile v1.0.0", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)

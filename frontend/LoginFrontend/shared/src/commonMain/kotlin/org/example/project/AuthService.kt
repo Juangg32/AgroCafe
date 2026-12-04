@@ -115,7 +115,7 @@ object AuthService {
             val response = client.get("${getBaseUrl()}/api/weather")
             response.body<WeatherResponse>()
         } catch (e: Exception) {
-            WeatherResponse(current = WeatherData(temperature_2m = 24.0, relative_humidity_2m = 75, precipitation = 0.0, weather_code = 1))
+            WeatherResponse(location = "Tulancingo, Hidalgo", current = WeatherData(temperature_2m = 20.0, relative_humidity_2m = 65, precipitation = 0.0, weather_code = 1))
         }
     }
 

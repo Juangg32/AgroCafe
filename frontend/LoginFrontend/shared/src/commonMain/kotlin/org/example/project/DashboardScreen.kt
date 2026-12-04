@@ -48,7 +48,7 @@ fun DashboardScreen(
         else -> "🛡️ $role"
     }
 
-    val displayName = if (username.isNotBlank()) username else "Productor"
+    val displayName = username.ifBlank { "Productor" }
 
     val bgColors = if (isDarkMode) {
         listOf(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF090D16))
@@ -60,15 +60,15 @@ fun DashboardScreen(
     val textColor = if (isDarkMode) Color(0xFFFFFFFF) else Color(0xFF2C3E50)
     val mutedColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF7F8C8D)
 
-    var weatherData by remember { mutableStateOf<WeatherData?>(null) }
+    var weatherResponse by remember { mutableStateOf<WeatherResponse?>(null) }
     var isLoadingWeather by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         try {
             val res = AuthService.fetchWeather()
-            weatherData = res.current
+            weatherResponse = res
         } catch (_: Exception) {
-            weatherData = WeatherData(temperature_2m = 23.5, relative_humidity_2m = 78, precipitation = 0.0)
+            weatherResponse = WeatherResponse(location = "Tulancingo, Hidalgo", current = WeatherData(temperature_2m = 20.0, relative_humidity_2m = 65, precipitation = 0.0))
         } finally {
             isLoadingWeather = false
         }
@@ -85,7 +85,7 @@ fun DashboardScreen(
                 )
             )
     ) {
-        val isDesktop = maxWidth > 840.dp
+        val isDesktop = this.maxWidth > 840.dp
 
         if (isDesktop) {
             Row(
@@ -98,9 +98,9 @@ fun DashboardScreen(
                 Column(modifier = Modifier.weight(1.2f)) {
                     UserHeader(displayName, roleBadge, isOnline, onOpenSettings, onToggleTheme, onLogout)
                     Spacer(modifier = Modifier.height(24.dp))
-                    WeatherCard(weatherData, isLoadingWeather, cardBg, textColor, mutedColor)
+                    WeatherCard(weatherResponse, isLoadingWeather, cardBg, textColor, mutedColor)
                     Spacer(modifier = Modifier.height(24.dp))
-                    MetricsSection(role, cardBg, textColor, mutedColor)
+                    MetricsSection(role, isDarkMode, cardBg, textColor, mutedColor)
                 }
                 Column(modifier = Modifier.weight(1.1f)) {
                     ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, cardBg, textColor, mutedColor)
@@ -117,11 +117,11 @@ fun DashboardScreen(
             ) {
                 UserHeader(displayName, roleBadge, isOnline, onOpenSettings, onToggleTheme, onLogout)
                 Spacer(modifier = Modifier.height(20.dp))
-                WeatherCard(weatherData, isLoadingWeather, cardBg, textColor, mutedColor)
+                WeatherCard(weatherResponse, isLoadingWeather, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(24.dp))
                 ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(24.dp))
-                MetricsSection(role, cardBg, textColor, mutedColor)
+                MetricsSection(role, isDarkMode, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(28.dp))
                 LogoutButton(onLogout)
             }
@@ -247,7 +247,7 @@ private fun UserHeader(
 }
 
 @Composable
-private fun WeatherCard(weatherData: WeatherData?, isLoadingWeather: Boolean, cardBg: Color, textColor: Color, mutedColor: Color) {
+private fun WeatherCard(weatherResponse: WeatherResponse?, isLoadingWeather: Boolean, cardBg: Color, textColor: Color, mutedColor: Color) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -270,8 +270,9 @@ private fun WeatherCard(weatherData: WeatherData?, isLoadingWeather: Boolean, ca
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
+                val locName = weatherResponse?.location ?: "Tulancingo, Hidalgo"
                 Text(
-                    text = "Clima en Finca (Tlacuilotepec, Pue.)",
+                    text = "Clima en $locName",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = mutedColor
@@ -279,9 +280,9 @@ private fun WeatherCard(weatherData: WeatherData?, isLoadingWeather: Boolean, ca
                 if (isLoadingWeather) {
                     Text(text = "Cargando clima...", fontSize = 14.sp, color = textColor)
                 } else {
-                    val temp = weatherData?.temperature_2m ?: 23.5
-                    val hum = weatherData?.relative_humidity_2m ?: 78
-                    val rain = weatherData?.precipitation ?: 0.0
+                    val temp = weatherResponse?.current?.temperature_2m ?: 20.0
+                    val hum = weatherResponse?.current?.relative_humidity_2m ?: 65
+                    val rain = weatherResponse?.current?.precipitation ?: 0.0
                     Text(
                         text = "$temp °C  •  Humedad: $hum%  •  Lluvia: ${rain}mm",
                         fontSize = 15.sp,
@@ -416,7 +417,7 @@ private fun ModulesSection(
 }
 
 @Composable
-private fun MetricsSection(role: String, cardBg: Color, textColor: Color, mutedColor: Color) {
+private fun MetricsSection(role: String, isDarkMode: Boolean, cardBg: Color, textColor: Color, mutedColor: Color) {
     Column {
         Text(
             text = "Panel de Control: $role",
@@ -447,7 +448,7 @@ private fun MetricsSection(role: String, cardBg: Color, textColor: Color, mutedC
                 .fillMaxWidth()
                 .shadow(4.dp, RoundedCornerShape(16.dp)),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = if (isDarkModeStatic() == true) Color(0xFF33271A) else Color(0xFFFFF3E0))
+            colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF33271A) else Color(0xFFFFF3E0))
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -534,6 +535,3 @@ private fun MetricCard(title: String, value: String, description: String, icon: 
         }
     }
 }
-
-@Composable
-private fun isDarkModeStatic(): Boolean? = null

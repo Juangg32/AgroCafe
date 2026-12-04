@@ -1,16 +1,13 @@
 package org.example.project
 
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.Serializable
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class LoginRequest(
     val username: String,
     val password: String
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class LoginResponse(
     val success: Boolean,
@@ -19,7 +16,6 @@ data class LoginResponse(
     val username: String? = null
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class RegisterRequest(
     val fullName: String,
@@ -28,7 +24,6 @@ data class RegisterRequest(
     val password: String
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class CoffeeLotScan(
     val code: String,
@@ -40,7 +35,6 @@ data class CoffeeLotScan(
     val scanTimestamp: String
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class Parcela(
     val id: String,
@@ -51,7 +45,6 @@ data class Parcela(
     val productorUsername: String
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class CosechaRequest(
     val id: String,
@@ -67,7 +60,6 @@ data class CosechaRequest(
     val observaciones: String = ""
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class MicroLote(
     val id: String,
@@ -80,7 +72,6 @@ data class MicroLote(
     val fechaRegistro: String
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class MacroLote(
     val id: String,
@@ -91,7 +82,6 @@ data class MacroLote(
     val microLoteIds: List<String>
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class AlertaClimatica(
     val id: String,
@@ -102,7 +92,6 @@ data class AlertaClimatica(
     val parcelaId: String? = null
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class WeatherData(
     val temperature_2m: Double = 22.5,
@@ -111,20 +100,17 @@ data class WeatherData(
     val weather_code: Int = 0
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class WeatherResponse(
+    val location: String? = "Tulancingo, Hidalgo",
     val current: WeatherData? = null
 )
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class ForgotPasswordRequest(val email: String)
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class ResetPasswordRequest(val email: String, val code: String, val newPassword: String)
 
-@OptIn(InternalSerializationApi::class)
 @Serializable
 data class ChangePasswordRequest(val email: String, val oldPassword: String, val newPassword: String)

@@ -16,7 +16,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -540,7 +540,7 @@ fun main() {
                             <div class="weather-card">
                                 <div style="font-size: 45px;">🌤️</div>
                                 <div>
-                                    <h3 style="margin: 0 0 5px 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.9;">Clima en Finca (Tlacuilotepec, Puebla)</h3>
+                                    <h3 id="weather-title" style="margin: 0 0 5px 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.9;">Clima en tu Ubicación Actual</h3>
                                     <div id="weather-info" style="font-size: 20px; font-weight: 800;">Cargando clima en tiempo real...</div>
                                     <p style="margin: 4px 0 0 0; font-size: 12px; opacity: 0.85;">Condiciones óptimas para el cultivo y secado de café de altura.</p>
                                 </div>
@@ -605,34 +605,33 @@ fun main() {
                             </div>
                         </div>
                         <script>
+                            function renderWeather(data) {
+                                if (data) {
+                                    if (data.location) {
+                                        document.getElementById('weather-title').innerText = 'Clima en ' + data.location;
+                                    }
+                                    if (data.current) {
+                                        document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
+                                    }
+                                }
+                            }
+
                             if (navigator.geolocation) {
                                 navigator.geolocation.getCurrentPosition(position => {
                                     const lat = position.coords.latitude;
                                     const lon = position.coords.longitude;
                                     fetch('/api/weather?lat=' + lat + '&lon=' + lon)
                                         .then(res => res.json())
-                                        .then(data => {
-                                            if (data && data.current) {
-                                                document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
-                                            }
-                                        });
+                                        .then(data => renderWeather(data));
                                 }, () => {
                                     fetch('/api/weather')
                                         .then(res => res.json())
-                                        .then(data => {
-                                            if (data && data.current) {
-                                                document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
-                                            }
-                                        });
+                                        .then(data => renderWeather(data));
                                 });
                             } else {
                                 fetch('/api/weather')
                                     .then(res => res.json())
-                                    .then(data => {
-                                        if (data && data.current) {
-                                            document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
-                                        }
-                                    });
+                                    .then(data => renderWeather(data));
                             }
                         </script>
                     </body>
@@ -944,14 +943,63 @@ fun main() {
             }
 
             get("/api/weather") {
-                val lat = call.parameters["lat"] ?: "20.25"
-                val lon = call.parameters["lon"] ?: "-97.75"
+                var lat = call.parameters["lat"]
+                var lon = call.parameters["lon"]
+                var locationName: String? = null
+
                 val client = HttpClient(CIO)
                 try {
-                    val responseString: String = client.get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,precipitation,weather_code").body()
-                    call.respondText(responseString, ContentType.Application.Json)
+                    if (lat.isNullOrBlank() || lon.isNullOrBlank()) {
+                        // Geolocalización IP automática si no se envían coordenadas GPS
+                        try {
+                            val clientIp = call.request.header("X-Forwarded-For")?.split(",")?.firstOrNull()?.trim()
+                                ?: call.request.local.remoteHost
+                            val ipUrl = if (clientIp.isNotBlank() && clientIp != "127.0.0.1" && clientIp != "0:0:0:0:0:0:0:1") {
+                                "http://ip-api.com/json/$clientIp?lang=es"
+                            } else {
+                                "http://ip-api.com/json/?lang=es"
+                            }
+                            val ipJsonString: String = client.get(ipUrl).body()
+                            val ipObj = Json.parseToJsonElement(ipJsonString).jsonObject
+                            if (ipObj["status"]?.jsonPrimitive?.contentOrNull == "success") {
+                                lat = ipObj["lat"]?.jsonPrimitive?.doubleOrNull?.toString()
+                                lon = ipObj["lon"]?.jsonPrimitive?.doubleOrNull?.toString()
+                                val city = ipObj["city"]?.jsonPrimitive?.contentOrNull
+                                val region = ipObj["regionName"]?.jsonPrimitive?.contentOrNull
+                                if (!city.isNullOrBlank()) {
+                                    locationName = if (!region.isNullOrBlank()) "$city, $region" else city
+                                }
+                            }
+                        } catch (_: Exception) {}
+                    }
+
+                    val finalLat = lat ?: "20.0833"
+                    val finalLon = lon ?: "-98.3667"
+
+                    val weatherJsonString: String = client.get("https://api.open-meteo.com/v1/forecast?latitude=$finalLat&longitude=$finalLon&current=temperature_2m,relative_humidity_2m,precipitation,weather_code").body()
+                    
+                    if (locationName.isNullOrBlank()) {
+                        try {
+                            val geoJsonString: String = client.get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$finalLat&longitude=$finalLon&localityLanguage=es").body()
+                            val geoObj = Json.parseToJsonElement(geoJsonString).jsonObject
+                            val city = geoObj["city"]?.jsonPrimitive?.contentOrNull
+                                ?: geoObj["locality"]?.jsonPrimitive?.contentOrNull
+                            val state = geoObj["principalSubdivision"]?.jsonPrimitive?.contentOrNull ?: ""
+                            if (!city.isNullOrBlank()) {
+                                locationName = if (state.isNotBlank()) "$city, $state" else city
+                            }
+                        } catch (_: Exception) {}
+                    }
+
+                    val finalLocation = locationName ?: "Tu Ubicación Actual"
+
+                    val weatherObj = Json.parseToJsonElement(weatherJsonString).jsonObject.toMutableMap()
+                    weatherObj["location"] = JsonPrimitive(finalLocation)
+                    val resultJson = JsonObject(weatherObj).toString()
+
+                    call.respondText(resultJson, ContentType.Application.Json)
                 } catch (e: Exception) {
-                    call.respondText("{\"error\":\"No se pudo obtener el clima: ${e.localizedMessage}\"}", ContentType.Application.Json)
+                    call.respondText("{\"location\":\"Tu Ubicación Actual\",\"current\":{\"temperature_2m\":20.0,\"relative_humidity_2m\":65,\"precipitation\":0.0,\"weather_code\":1}}", ContentType.Application.Json)
                 } finally {
                     client.close()
                 }

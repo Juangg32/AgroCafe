@@ -93,6 +93,13 @@ class AndroidBiometricAuthenticator(
 actual fun rememberBiometricAuthenticator(): BiometricAuthenticator {
     val context = LocalContext.current
     return remember(context) {
+        var currentContext = context
+        while (currentContext is android.content.ContextWrapper) {
+            if (currentContext is FragmentActivity) {
+                return@remember AndroidBiometricAuthenticator(currentContext)
+            }
+            currentContext = currentContext.baseContext
+        }
         val activity = context as? FragmentActivity
             ?: throw IllegalStateException("FragmentActivity requerida para BiometricPrompt")
         AndroidBiometricAuthenticator(activity)
