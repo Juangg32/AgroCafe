@@ -188,10 +188,13 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 4. Cambiar Contraseña (Seguridad y Opciones de Usuario)
-            var oldPass by remember { mutableStateOf("") }
+            // 4. Restablecer / Cambiar Contraseña por Gmail (SMTP)
+            var showResetDialog by remember { mutableStateOf(false) }
+            var resetCode by remember { mutableStateOf("") }
             var newPass by remember { mutableStateOf("") }
-            var passChangeMsg by remember { mutableStateOf<String?>(null) }
+            var resetStep by remember { mutableStateOf(1) }
+            var resetStatusMsg by remember { mutableStateOf<String?>(null) }
+            var isResetLoading by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
 
             Card(
@@ -202,45 +205,89 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(containerColor = cardBg)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    Text(text = "🔒 Cambiar Contraseña", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = oldPass,
-                        onValueChange = { oldPass = it },
-                        label = { Text("Contraseña Actual") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = newPass,
-                        onValueChange = { newPass = it },
-                        label = { Text("Nueva Contraseña") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Text(text = "🔒 Restablecer Contraseña por Gmail", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(text = "Envía un código de 6 dígitos a tu correo ($username) para actualizar la clave de tu cuenta ($role).", fontSize = 12.sp, color = mutedColor)
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
-                        onClick = {
-                            scope.launch {
-                                val targetIdentifier = email.ifBlank { username }
-                                val res = AuthService.changePassword(targetIdentifier, oldPass, newPass)
-                                passChangeMsg = res["message"] as? String ?: "Contraseña actualizada"
-                            }
-                        },
+                        onClick = { showResetDialog = true },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = DeepCoffeeGreen)
                     ) {
-                        Text(text = "Actualizar Contraseña", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    passChangeMsg?.let {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = it, fontSize = 12.sp, color = BrightForestGreen, fontWeight = FontWeight.Bold)
+                        Text(text = "Restablecer Contraseña por Gmail", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+
+            if (showResetDialog) {
+                AlertDialog(
+                    onDismissRequest = { showResetDialog = false },
+                    title = { Text("Restablecer Contraseña", fontWeight = FontWeight.Bold, color = DeepCoffeeGreen) },
+                    text = {
+                        Column {
+                            if (resetStep == 1) {
+                                Text("Se enviará un código de verificación de 6 dígitos a tu correo registrado: $username", fontSize = 13.sp, color = mutedColor)
+                            } else {
+                                Text("Ingresa el código enviado a tu correo y tu nueva contraseña.", fontSize = 13.sp, color = mutedColor)
+                                Spacer(modifier = Modifier.height(12.dp))
+                                OutlinedTextField(
+                                    value = resetCode,
+                                    onValueChange = { resetCode = it },
+                                    label = { Text("Código de 6 dígitos") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = newPass,
+                                    onValueChange = { newPass = it },
+                                    label = { Text("Nueva Contraseña") },
+                                    singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            resetStatusMsg?.let {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(it, fontSize = 12.sp, color = BrightForestGreen, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    isResetLoading = true
+                                    if (resetStep == 1) {
+                                        val res = AuthService.forgotPassword(username)
+                                        resetStatusMsg = res["message"] as? String ?: "Código enviado a tu correo"
+                                        resetStep = 2
+                                    } else {
+                                        val res = AuthService.resetPassword(username, resetCode, newPass)
+                                        resetStatusMsg = res["message"] as? String ?: "Contraseña actualizada"
+                                        kotlinx.coroutines.delay(1500)
+                                        showResetDialog = false
+                                        resetStep = 1
+                                    }
+                                    isResetLoading = false
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = DeepCoffeeGreen)
+                        ) {
+                            if (isResetLoading) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
+                            } else {
+                                Text(if (resetStep == 1) "Enviar Código a Gmail" else "Confirmar Cambio")
+                            }
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showResetDialog = false }) {
+                            Text("Cancelar", color = mutedColor)
+                        }
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
