@@ -346,7 +346,7 @@ fun main() {
                                 }
                             </script>
 
-                            <div class="footer-note">¿No tienes cuenta? <a href="/register-web">Regístrate como Propietario</a></div>
+                            <div class="footer-note">¿No tienes cuenta? <a href="/register-web">Registrarse</a></div>
                         </div>
                     </body>
                     </html>
@@ -361,7 +361,7 @@ fun main() {
                     <html lang="es">
                     <head>
                         <meta charset="UTF-8">
-                        <title>AgroCafé - Crear Cuenta de Propietario</title>
+                        <title>AgroCafé - Crear Cuenta</title>
                         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
                             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #2C3E50; }
@@ -371,7 +371,7 @@ fun main() {
                             p { color: #7F8C8D; font-size: 13px; margin-bottom: 25px; line-height: 1.4; }
                             .form-group { text-align: left; margin-bottom: 15px; }
                             label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
-                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FAFAFA; transition: border-color 0.2s; }
+                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FAFAFA; color: #2C1E16; cursor: text; caret-color: #1B4D3E; transition: border-color 0.2s; }
                             input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF; }
                             .btn-primary { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
                             .btn-primary:hover { background: #1B4D3E; }
@@ -384,7 +384,7 @@ fun main() {
                         <div class="register-card">
                             <div class="coffee-icon">☕</div>
                             <h1>Crear Cuenta</h1>
-                            <p><b>Finca Ofelia</b> — Registro de Propietario / Administrador</p>
+                            <p><b>Finca Ofelia</b></p>
                             
                             ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
 
@@ -401,7 +401,7 @@ fun main() {
                                     <label>Contraseña:</label>
                                     <input type="password" name="password" placeholder="••••••••" required />
                                 </div>
-                                <button type="submit" class="btn-primary">Registrar Cuenta de Propietario</button>
+                                <button type="submit" class="btn-primary">Registrarse</button>
                             </form>
 
                             <div class="footer-note">¿Ya tienes cuenta? <a href="/login">Iniciar Sesión</a></div>
