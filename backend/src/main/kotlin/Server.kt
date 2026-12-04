@@ -511,8 +511,7 @@ fun main() {
                     <body>
                         <header>
                             <div>
-                                <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé <span style="font-size: 14px; font-weight: normal; opacity: 0.85;">| Finca Ofelia</span></h1>
-                                <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">Juan David Gomez Gomez</p>
+                                <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé</h1>
                             </div>
                             <div class="user-info">
                                 <span>👤 <b>${session.name}</b></span>
