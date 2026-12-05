@@ -327,9 +327,13 @@ fun main() {
                 "/admin/financiero" to "💰 Prorrateo & Precios",
                 "/admin/compradores-b2b" to "🤝 Compradores B2B",
                 "/admin/catalogo-b2b" to "☕ Catálogo & Taza",
+                "/admin/solicitud-b2b" to "🛒 Cotización B2B",
+                "/admin/seguimiento-pedidos" to "🚚 Pedidos B2B",
+                "/admin/historial-compras" to "📄 Historial y Facturas",
                 "/admin/ventas" to "📄 Registro de Ventas",
                 "/admin/reportes" to "📊 Reportes & Alertas",
-                "/admin/ajustes" to "⚙️ Configuración"
+                "/admin/ajustes" to "⚙️ Configuración",
+                "/verificar/MACRO-2026" to "🔍 Portal QR"
             )
 
             val sidebarLinks = menuItems.joinToString("") { (route, label) ->
@@ -543,6 +547,7 @@ fun main() {
                                         <a href="/forgot-password" class="forgot-link">¿Olvidaste tu contraseña? Recuperar acceso</a>
                                         
                                         <button type="submit" class="btn-login">Iniciar Sesión</button>
+                                        <a href="/verificar/MACRO-2026" class="btn-qr" target="_blank" style="margin-top: 10px; text-decoration: none; display: block; text-align: center;">🔍 Verificar Código QR Público</a>
                                     </form>
 
                                     <div class="divider" style="margin: 20px 0; color: #94A3B8; font-size: 12px; display: flex; align-items: center; text-align: center;"><span style="flex:1; border-bottom:1px solid #E2E8F0;"></span><span style="padding:0 10px;">o continuar con</span><span style="flex:1; border-bottom:1px solid #E2E8F0;"></span></div>
