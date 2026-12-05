@@ -114,3 +114,21 @@ data class ResetPasswordRequest(val email: String, val code: String, val newPass
 
 @Serializable
 data class ChangePasswordRequest(val email: String, val oldPassword: String, val newPassword: String)
+
+@Serializable
+data class AtributosTaza(
+    val aroma: Double = 8.6,
+    val sabor: Double = 8.6,
+    val acidez: Double = 8.3,
+    val cuerpo: Double = 8.5,
+    val balance: Double = 8.5,
+    val postgusto: Double = 8.6,
+    val puntajeSca: Double = 86.5
+)
+
+@Serializable
+data class PreciosReferencia(
+    val pergaminoUsd: Double = 1.50,
+    val cerezaUsd: Double = 0.75,
+    val especialUsd: Double = 2.20
+)

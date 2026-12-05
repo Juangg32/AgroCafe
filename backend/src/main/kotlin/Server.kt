@@ -880,6 +880,18 @@ fun main() {
                 call.respond(alertasStore)
             }
 
+            get("/api/precios-referencia") {
+                call.respond(
+                    mapOf(
+                        "pergaminoUsd" to 1.50,
+                        "cerezaUsd" to 0.75,
+                        "especialUsd" to 2.20,
+                        "moneda" to "USD/kg",
+                        "actualizado" to "2026-12-04"
+                    )
+                )
+            }
+
             // --- NUEVO: API METEOROLÓGICA Y ALERTAS CLIMÁTICAS (RN-M-08) ---
             get("/clima/verificar") {
                 val nuevasAlertas = mutableListOf<AlertaClimatica>()
