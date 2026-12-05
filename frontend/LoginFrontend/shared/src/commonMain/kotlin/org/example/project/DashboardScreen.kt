@@ -103,7 +103,7 @@ fun DashboardScreen(
                     MetricsSection(role, isDarkMode, cardBg, textColor, mutedColor)
                 }
                 Column(modifier = Modifier.weight(1.1f)) {
-                    ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, cardBg, textColor, mutedColor)
+                    ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, isDarkMode, cardBg, textColor, mutedColor)
                     Spacer(modifier = Modifier.height(24.dp))
                     LogoutButton(onLogout)
                 }
@@ -119,7 +119,7 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(20.dp))
                 WeatherCard(weatherResponse, isLoadingWeather, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(24.dp))
-                ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, cardBg, textColor, mutedColor)
+                ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, isDarkMode, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(24.dp))
                 MetricsSection(role, isDarkMode, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(28.dp))
@@ -306,6 +306,7 @@ private fun ModulesSection(
     onOpenAgronomicCapture: () -> Unit,
     onOpenMicroLots: () -> Unit,
     onOpenNotifications: () -> Unit,
+    isDarkMode: Boolean,
     cardBg: Color,
     textColor: Color,
     mutedColor: Color
@@ -315,7 +316,7 @@ private fun ModulesSection(
             text = "Acciones Principales & Módulos",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = if (isDarkMode) Color.White else DeepCoffeeGreen
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -423,7 +424,7 @@ private fun MetricsSection(role: String, isDarkMode: Boolean, cardBg: Color, tex
             text = "Panel de Control: $role",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = if (isDarkMode) Color.White else DeepCoffeeGreen
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -438,37 +439,6 @@ private fun MetricsSection(role: String, isDarkMode: Boolean, cardBg: Color, tex
                 MetricCard("Jornal Recolectado", "18 Kg", "Corte del día registrado", Icons.Default.Favorite, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(12.dp))
                 MetricCard("Parcelas Asignadas", "Sector Norte - Lote 2", "Acceso autorizado", Icons.Default.Home, cardBg, textColor, mutedColor)
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(4.dp, RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF33271A) else Color(0xFFFFF3E0))
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = "🌧️", fontSize = 28.sp)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "Alerta Climática: Lluvia Próxima",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = Color(0xFFE65100)
-                    )
-                    Text(
-                        text = "Se pronostica precipitación en tu zona. Protege el café en secado.",
-                        fontSize = 12.sp,
-                        color = Color(0xFFBF360C)
-                    )
-                }
             }
         }
     }
