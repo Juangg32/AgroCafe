@@ -302,12 +302,9 @@ fun main() {
                 "/admin/financiero" to "💰 Prorrateo & Precios",
                 "/admin/compradores-b2b" to "🤝 Compradores B2B",
                 "/admin/catalogo-b2b" to "☕ Catálogo & Taza",
-                "/admin/seguimiento-pedidos" to "🚚 Pedidos B2B",
-                "/admin/solicitudes" to "🛒 Solicitudes",
                 "/admin/ventas" to "📄 Ventas",
                 "/admin/reportes" to "📊 Reportes & Clima",
-                "/admin/ajustes" to "⚙️ Ajustes",
-                "/verificar/MACRO-2026" to "🔍 Portal QR"
+                "/admin/ajustes" to "⚙️ Ajustes"
             )
 
             val linksHtml = items.joinToString("") { (route, label) ->
@@ -640,19 +637,7 @@ fun main() {
                                 <span class="badge">🟢 Administrador</span>
                             </div>
                         </header>
-                        <nav class="navbar">
-                            <a href="/">🏠 Dashboard</a>
-                            <a href="/admin/lotes-crud">🌱 Lotes Cosecha</a>
-                            <a href="/admin/usuarios">👤 Usuarios</a>
-                            <a href="/admin/comunidades">🏡 Comunidades</a>
-                            <a href="/admin/macrolotes">📦 Macro-lotes</a>
-                            <a href="/admin/microlotes-filtro">🔍 Micro-lotes</a>
-                            <a href="/admin/financiero">💰 Prorrateo & Precios</a>
-                            <a href="/admin/solicitudes">🛒 Solicitudes</a>
-                            <a href="/admin/ventas">📄 Ventas</a>
-                            <a href="/admin/reportes">📊 Reportes & Clima</a>
-                            <a href="/verificar/MACRO-2026" target="_blank">🔍 Portal QR</a>
-                        </nav>
+                        ${getWebNavbar("/")}
                         <div class="container">
                             <div class="weather-card">
                                 <div style="font-size: 45px;">🌤️</div>
@@ -706,17 +691,13 @@ fun main() {
                                         <h4>💰 4. Prorrateo y Precios Éticos (RN-W-06 & RN-W-07)</h4>
                                         <p>Cálculo de ganancias por productor y precio justo.</p>
                                     </a>
-                                    <a href="/admin/solicitudes" class="module-item">
-                                        <h4>🛒 5. Solicitudes y Ventas (RN-W-08 & RN-W-09)</h4>
-                                        <p>Gestión de pedidos de compradores y registro comercial.</p>
+                                    <a href="/admin/ventas" class="module-item">
+                                        <h4>📄 5. Registro de Ventas (RN-W-09)</h4>
+                                        <p>Gestión comercial y registro de ventas operativas.</p>
                                     </a>
                                     <a href="/admin/reportes" class="module-item">
                                         <h4>📊 Reportes & Alertas (RN-W-11 & RN-W-13)</h4>
                                         <p>Supervisión de acopio, producción y exportación a CSV.</p>
-                                    </a>
-                                    <a href="/verificar/MACRO-2026" target="_blank" class="module-item">
-                                        <h4>🔍 6. Portal Público de Verificación (RN-W-10 & RN-W-12)</h4>
-                                        <p>Verificar autenticidad, procedencia y trazabilidad de café.</p>
                                     </a>
                                 </div>
                             </div>
