@@ -317,6 +317,27 @@ fun main() {
         }
 
         fun renderWebPage(title: String, activeRoute: String, sessionName: String, contentHtml: String): String {
+            val menuItems = listOf(
+                "/" to "🏠 Panel de Control",
+                "/admin/lotes-crud" to "🌱 Lotes de Cosecha",
+                "/admin/usuarios" to "👤 Usuarios y Roles",
+                "/admin/comunidades" to "🏡 Comunidades",
+                "/admin/macrolotes" to "📦 Consolidación Lotes",
+                "/admin/microlotes-filtro" to "🔍 Micro-lotes",
+                "/admin/financiero" to "💰 Prorrateo & Precios",
+                "/admin/compradores-b2b" to "🤝 Compradores B2B",
+                "/admin/catalogo-b2b" to "☕ Catálogo & Taza",
+                "/admin/ventas" to "📄 Registro de Ventas",
+                "/admin/reportes" to "📊 Reportes & Alertas",
+                "/admin/ajustes" to "⚙️ Configuración"
+            )
+
+            val sidebarLinks = menuItems.joinToString("") { (route, label) ->
+                val isActive = route == activeRoute
+                val activeClass = if (isActive) "sidebar-item active" else "sidebar-item"
+                "<a href=\"$route\" class=\"$activeClass\">$label</a>"
+            }
+
             return """
                 <!DOCTYPE html>
                 <html lang="es">
@@ -327,46 +348,86 @@ fun main() {
                     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                     <style>
                         * { box-sizing: border-box; }
-                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; min-height: 100vh; }
-                        header { background: linear-gradient(135deg, #1B4D3E 0%, #113328 100%); color: white; padding: 20px 32px; box-shadow: 0 4px 20px rgba(27,77,62,0.15); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
-                        .navbar { background: #14382D; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 32px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
-                        .navbar a { color: #E2E8F0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px; transition: all 0.2s ease; }
-                        .navbar a:hover { background: #2D7D46; color: white; }
-                        .container { max-width: 1200px; width: 92%; margin: 35px auto; padding: 0; }
-                        .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.12); margin-bottom: 25px; }
-                        h1 { color: #1B4D3E; margin-top: 0; font-size: 24px; font-weight: 800; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 20px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
-                        th, td { padding: 14px 18px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-                        th { background: #1B4D3E; color: white; font-weight: 600; font-size: 14px; }
+                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; display: flex; min-height: 100vh; }
+                        
+                        /* Sidebar */
+                        .sidebar { width: 260px; background: #14382D; color: white; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 16px; position: fixed; height: 100vh; top: 0; left: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.1); z-index: 100; overflow-y: auto; }
+                        .sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 20px; }
+                        .brand-icon { width: 42px; height: 42px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+                        .sidebar-brand h2 { font-size: 20px; font-weight: 800; margin: 0; color: white; }
+                        .sidebar-menu { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+                        .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: #CBD5E1; text-decoration: none; font-size: 14px; font-weight: 600; transition: all 0.2s; }
+                        .sidebar-item:hover, .sidebar-item.active { background: #2D7D46; color: white; }
+                        .sidebar-footer { padding: 12px; font-size: 11px; color: #94A3B8; border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 8px; }
+                        
+                        /* Main Wrapper */
+                        .main-wrapper { margin-left: 260px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+                        
+                        /* Content Container */
+                        .content-container { padding: 32px; max-width: 1200px; width: 100%; }
+                        
+                        /* Cards & Grid */
+                        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+                        .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.05); border: 1px solid rgba(198,124,78,0.1); margin-bottom: 25px; }
+                        .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.8px; }
+                        .card p { margin: 0; font-size: 26px; font-weight: bold; color: #1B4D3E; }
+                        
+                        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+                        th, td { padding: 14px 18px; border-bottom: 1px solid #E2E8F0; text-align: left; font-size: 14px; }
+                        th { background: #1B4D3E; color: white; font-weight: 600; }
                         tr:hover { background-color: #F8FAFC; }
+                        
                         input, select { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; }
                         .btn { background: #2D7D46; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s; }
                         .btn:hover { background: #1B4D3E; }
                         .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-                        .user-info { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 14px; }
                         .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; }
+
+                        @media (max-width: 1024px) {
+                            .sidebar { width: 220px; }
+                            .main-wrapper { margin-left: 220px; }
+                        }
                         @media (max-width: 768px) {
-                            header { padding: 16px; flex-direction: column; align-items: flex-start; }
-                            .navbar { padding: 10px 16px; }
-                            .container { width: 95%; margin: 20px auto; }
-                            table { display: block; overflow-x: auto; }
+                            body { flex-direction: column; }
+                            .sidebar { width: 100%; height: auto; position: relative; }
+                            .main-wrapper { margin-left: 0; }
+                            .content-container { padding: 16px; }
                         }
                     </style>
                 </head>
                 <body>
-                    <header>
+                    <div class="sidebar">
                         <div>
-                            <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé</h1>
+                            <div class="sidebar-brand">
+                                <div class="brand-icon">☕</div>
+                                <h2>AgroCafé</h2>
+                            </div>
+                            <div class="sidebar-menu">
+                                $sidebarLinks
+                            </div>
                         </div>
-                        <div class="user-info">
-                            <span>👤 <b>$sessionName</b></span>
-                            <a href="/logout" class="btn-logout">Cerrar Sesión</a>
-                            <span class="badge">🟢 Administrador</span>
+                        <div class="sidebar-footer">
+                            <span>🌱 AgroCafé v1.0.0</span>
                         </div>
-                    </header>
-                    ${getWebNavbar(activeRoute)}
-                    <div class="container">
-                        $contentHtml
+                    </div>
+                    
+                    <div class="main-wrapper">
+                        <header style="background: #FFFFFF; padding: 16px 32px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02);">
+                            <div style="display: flex; align-items: center; background: #F1F5F9; padding: 8px 16px; border-radius: 12px; width: 320px; gap: 10px; border: 1px solid #E2E8F0;">
+                                <span>🔍</span>
+                                <input type="text" placeholder="Buscar lote, contrato, productor..." style="border: none; background: none; outline: none; font-size: 13px; width: 100%; color: #2C1E16;" />
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 20px;">
+                                <span style="font-size: 18px; cursor: pointer;" title="Notificaciones">🔔</span>
+                                <div style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; color: #1B4D3E;">
+                                    <span>👤 <b>$sessionName</b></span>
+                                    <a href="/logout" class="btn-logout">Cerrar Sesión</a>
+                                </div>
+                            </div>
+                        </header>
+                        <div class="content-container">
+                            $contentHtml
+                        </div>
                     </div>
                 </body>
                 </html>
