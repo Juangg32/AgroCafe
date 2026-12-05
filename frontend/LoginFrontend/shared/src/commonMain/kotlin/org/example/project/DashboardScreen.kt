@@ -149,19 +149,24 @@ private fun UserHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .size(54.dp)
+                    .size(52.dp)
                     .clip(CircleShape)
                     .background(Color.White)
                     .shadow(4.dp, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "☕", fontSize = 28.sp)
+                Text(text = "☕", fontSize = 26.sp)
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "¡Hola, $displayName!",
-                    fontSize = 18.sp,
+                    text = "¡Hola!",
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+                Text(
+                    text = displayName.ifBlank { "Productor" },
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1
@@ -201,14 +206,15 @@ private fun UserHeader(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            IconButton(
-                onClick = onOpenSettings,
+            Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(Color.White.copy(alpha = 0.25f))
+                    .clickable { onOpenSettings() },
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Settings,
@@ -218,22 +224,24 @@ private fun UserHeader(
                 )
             }
 
-            IconButton(
-                onClick = onToggleTheme,
+            Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(Color.White.copy(alpha = 0.25f))
+                    .clickable { onToggleTheme() },
+                contentAlignment = Alignment.Center
             ) {
-                Text(text = "☀️", fontSize = 15.sp)
+                Text(text = "☀️", fontSize = 16.sp)
             }
 
-            IconButton(
-                onClick = onLogout,
+            Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(Color.White.copy(alpha = 0.25f))
+                    .clickable { onLogout() },
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
