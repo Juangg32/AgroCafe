@@ -255,7 +255,7 @@ private fun UserHeader(
 }
 
 @Composable
-private fun WeatherCard(weatherResponse: WeatherResponse?, isLoadingWeather: Boolean, cardBg: Color, textColor: Color, mutedColor: Color) {
+private fun WeatherCard(weatherData: WeatherData?, isLoadingWeather: Boolean, cardBg: Color, textColor: Color, mutedColor: Color) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -278,9 +278,8 @@ private fun WeatherCard(weatherResponse: WeatherResponse?, isLoadingWeather: Boo
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                val locName = weatherResponse?.location ?: "Tulancingo, Hidalgo"
                 Text(
-                    text = "Clima en $locName",
+                    text = "Clima en Finca (Tlacuilotepec, Pue.)",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = mutedColor
@@ -288,9 +287,9 @@ private fun WeatherCard(weatherResponse: WeatherResponse?, isLoadingWeather: Boo
                 if (isLoadingWeather) {
                     Text(text = "Cargando clima...", fontSize = 14.sp, color = textColor)
                 } else {
-                    val temp = weatherResponse?.current?.temperature_2m ?: 20.0
-                    val hum = weatherResponse?.current?.relative_humidity_2m ?: 65
-                    val rain = weatherResponse?.current?.precipitation ?: 0.0
+                    val temp = weatherData?.temperature_2m ?: 23.5
+                    val hum = weatherData?.relative_humidity_2m ?: 78
+                    val rain = weatherData?.precipitation ?: 0.0
                     Text(
                         text = "$temp °C  •  Humedad: $hum%  •  Lluvia: ${rain}mm",
                         fontSize = 15.sp,
