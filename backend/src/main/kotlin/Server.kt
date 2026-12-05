@@ -485,6 +485,13 @@ fun main() {
                                         <a href="/verificar/MACRO-2026" class="btn-qr" target="_blank">Verificar Código QR Público</a>
                                     </form>
 
+                                    <div class="divider" style="margin: 20px 0; color: #94A3B8; font-size: 12px; display: flex; align-items: center; text-align: center;"><span style="flex:1; border-bottom:1px solid #E2E8F0;"></span><span style="padding:0 10px;">o continuar con</span><span style="flex:1; border-bottom:1px solid #E2E8F0;"></span></div>
+
+                                    <a href="/login-google" class="btn-qr" style="display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; color: #2C1E16;" id="login-btn" onclick="startGoogleLogin(event)">
+                                        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                                        <span id="btn-text">Continuar con Google</span>
+                                    </a>
+
                                     <div class="footer-register">
                                         ¿Aún no tienes cuenta? <a href="/register-web">Regístrate aquí</a>
                                     </div>
@@ -504,6 +511,10 @@ fun main() {
                                     btn.innerText = 'Mostrar';
                                 }
                             }
+                            function startGoogleLogin(e) {
+                                const text = document.getElementById('btn-text');
+                                text.innerText = 'Conectando...';
+                            }
                         </script>
                     </body>
                     </html>
@@ -518,50 +529,119 @@ fun main() {
                     <html lang="es">
                     <head>
                         <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
                         <title>AgroCafé - Crear Cuenta</title>
                         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
-                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #2C3E50; }
-                            .register-card { background: #FFFFFF; padding: 40px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 420px; text-align: center; border: 1px solid rgba(198,124,78,0.2); box-sizing: border-box; }
-                            .coffee-icon { font-size: 45px; margin-bottom: 5px; display: inline-block; background: #F9F6F0; padding: 12px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin: 0 0 4px 0; font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
-                            p { color: #7F8C8D; font-size: 13px; margin-bottom: 25px; line-height: 1.4; }
-                            .form-group { text-align: left; margin-bottom: 15px; }
-                            label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
-                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FAFAFA; color: #2C1E16; cursor: text; caret-color: #1B4D3E; transition: border-color 0.2s; }
-                            input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF; }
-                            .btn-primary { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
-                            .btn-primary:hover { background: #1B4D3E; }
-                            .footer-note { margin-top: 25px; font-size: 13px; color: #64748B; }
-                            .footer-note a { color: #2D7D46; font-weight: bold; text-decoration: none; }
+                            * { box-sizing: border-box; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; min-height: 100vh; display: flex; background: #F9F6F0; }
+                            .split-layout { display: flex; width: 100%; min-height: 100vh; }
+                            .left-pane { background: #1B4D3E; color: white; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 60px; }
+                            .left-content { max-width: 480px; margin: 0 auto; }
+                            .logo-badge { width: 80px; height: 80px; background: #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); margin-bottom: 30px; }
+                            .left-pane h1 { font-size: 38px; font-weight: 800; margin: 0 0 10px 0; letter-spacing: 0.5px; }
+                            .left-pane p { font-size: 16px; opacity: 0.9; line-height: 1.5; margin-bottom: 40px; color: #E2E8F0; }
+                            .bullet-item { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: 15px; font-weight: 500; color: #F1F5F9; }
+                            .check-circle { width: 22px; height: 22px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #4ADE80; font-weight: bold; flex-shrink: 0; }
+                            
+                            .right-pane { background: #F9F6F0; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; }
+                            .login-card { background: #FFFFFF; padding: 45px 40px; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.08); width: 100%; max-width: 440px; border: 1px solid rgba(198,124,78,0.15); box-sizing: border-box; text-align: center; }
+                            .login-card h2 { color: #1B4D3E; margin: 0 0 6px 0; font-size: 26px; font-weight: 800; }
+                            .login-card .sub { color: #7F8C8D; font-size: 13px; margin-bottom: 30px; line-height: 1.4; }
+                            
+                            .input-box { position: relative; margin-bottom: 18px; text-align: left; }
+                            .input-box label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
+                            .input-field-wrapper { position: relative; display: flex; align-items: center; }
+                            .input-icon { position: absolute; left: 14px; color: #64748B; font-size: 16px; }
+                            .input-box input { width: 100%; padding: 14px 14px 14px 44px; border: 1px solid #CBD5E1; border-radius: 14px; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; }
+                            .input-box input:focus { outline: none; border-color: #2D7D46; box-shadow: 0 0 0 3px rgba(45,125,70,0.15); }
+                            
+                            .btn-login { background: #52796F; color: white; border: none; padding: 14px; border-radius: 14px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-bottom: 12px; transition: background 0.2s; }
+                            .btn-login:hover { background: #354F52; }
+                            
+                            .btn-qr { background: #FFFFFF; color: #2C1E16; border: 1px solid #CBD5E1; padding: 14px; border-radius: 14px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; text-decoration: none; display: inline-block; transition: all 0.2s; }
+                            .btn-qr:hover { background: #F1F5F9; }
+                            
+                            .footer-register { margin-top: 25px; font-size: 13px; color: #64748B; text-align: center; }
+                            .footer-register a { color: #2D7D46; font-weight: bold; text-decoration: none; }
+                            .footer-register a:hover { text-decoration: underline; }
                             .error-banner { background: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 15px; text-align: center; }
+
+                            @media (max-width: 900px) {
+                                .split-layout { flex-direction: column; }
+                                .left-pane { padding: 40px 20px; text-align: center; }
+                                .left-content { margin: 0 auto; }
+                                .bullet-item { justify-content: center; }
+                                .right-pane { padding: 20px; }
+                            }
                         </style>
                     </head>
                     <body>
-                        <div class="register-card">
-                            <div class="coffee-icon">☕</div>
-                            <h1>Crear Cuenta</h1>
-                            <p><b>Finca Ofelia</b></p>
+                        <div class="split-layout">
+                            <div class="left-pane">
+                                <div class="left-content">
+                                    <div class="logo-badge">☕</div>
+                                    <h1>AgroCafé</h1>
+                                    <p>Plataforma Integral de Trazabilidad y Comercio B2B</p>
+                                    <div class="bullet-item">
+                                        <div class="check-circle">✓</div>
+                                        <span>Gestión de lotes y trazabilidad en tiempo real</span>
+                                    </div>
+                                    <div class="bullet-item">
+                                        <div class="check-circle">✓</div>
+                                        <span>Acceso a contratos y comercio B2B</span>
+                                    </div>
+                                    <div class="bullet-item">
+                                        <div class="check-circle">✓</div>
+                                        <span>Monitoreo y reportes administrativos</span>
+                                    </div>
+                                </div>
+                            </div>
                             
-                            ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
+                            <div class="right-pane">
+                                <div class="login-card">
+                                    <h2>Crear Cuenta</h2>
+                                    <div class="sub">Registra una nueva cuenta en AgroCafé</div>
+                                    
+                                    ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
 
-                            <form method="POST" action="/register-web">
-                                <div class="form-group">
-                                    <label>Nombre Completo:</label>
-                                    <input type="text" name="fullName" placeholder="ej. Don Juan Gómez" required />
-                                </div>
-                                <div class="form-group">
-                                    <label>Correo Electrónico:</label>
-                                    <input type="email" name="email" placeholder="ejemplo@agrocafe.com" required />
-                                </div>
-                                <div class="form-group">
-                                    <label>Contraseña:</label>
-                                    <input type="password" name="password" placeholder="••••••••" required />
-                                </div>
-                                <button type="submit" class="btn-primary">Registrarse</button>
-                            </form>
+                                    <form method="POST" action="/register-web">
+                                        <div class="input-box">
+                                            <label>Nombre Completo</label>
+                                            <div class="input-field-wrapper">
+                                                <span class="input-icon">👤</span>
+                                                <input type="text" name="fullName" placeholder="ej. Don Juan Gómez" required />
+                                            </div>
+                                        </div>
 
-                            <div class="footer-note">¿Ya tienes cuenta? <a href="/login">Iniciar Sesión</a></div>
+                                        <div class="input-box">
+                                            <label>Correo Electrónico</label>
+                                            <div class="input-field-wrapper">
+                                                <span class="input-icon">✉️</span>
+                                                <input type="email" name="email" placeholder="ejemplo@agrocafe.com" required />
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="input-box">
+                                            <label>Contraseña</label>
+                                            <div class="input-field-wrapper">
+                                                <span class="input-icon">🔒</span>
+                                                <input type="password" name="password" placeholder="••••••••" required />
+                                            </div>
+                                        </div>
+                                        
+                                        <button type="submit" class="btn-login">Registrarse</button>
+                                        <a href="/login-google" class="btn-qr" style="display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; color: #2C1E16;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                                            <span>Registrarse con Google</span>
+                                        </a>
+                                    </form>
+
+                                    <div class="footer-register">
+                                        ¿Ya tienes cuenta? <a href="/login">Iniciar Sesión</a>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </body>
                     </html>
