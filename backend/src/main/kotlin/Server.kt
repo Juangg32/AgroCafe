@@ -1696,29 +1696,204 @@ fun main() {
                     return@get
                 }
                 val content = """
-                    <h1>☕ Catálogo de Macro-lotes Disponibles & Perfil de Taza (Secciones 3.5 & 3.6)</h1>
-                    <p>Exploración de lotes certificados con puntaje SCA, proceso y atributos sensoriales detallados.</p>
-                    
-                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
-                        <h3 style="color: #1B4D3E; margin-top:0;">🌟 Perfil Sensorial Estándar (Atributos de Taza SCA)</h3>
-                        <p style="font-size: 13px; color: #166534;">Puntaje Global SCA: <b>86.5 Pts</b> (Café de Especialidad)</p>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px;">
-                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Aroma:</b> 8.6 / 10</div>
-                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Sabor:</b> 8.6 / 10</div>
-                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Acidez:</b> 8.3 / 10</div>
-                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Cuerpo:</b> 8.5 / 10</div>
-                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Balance:</b> 8.5 / 10</div>
-                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Postgusto:</b> 8.6 / 10</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+                        <div>
+                            <h1 style="margin: 0; color: #1B4D3E; font-size: 26px;">Catálogo de Macro-lotes Disponibles</h1>
+                            <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Explora los lotes certificados y listos para venta en el portal B2B.</p>
+                        </div>
+                        <div>
+                            <span style="font-size: 13px; color: #7F8C8D; font-weight: 600;">Ordenar por: </span>
+                            <select style="display: inline-block; width: 160px; padding: 8px 12px; border-radius: 10px;">
+                                <option>Disponibilidad</option>
+                                <option>Puntaje SCA (Alto a Bajo)</option>
+                                <option>Precio (Menor a Mayor)</option>
+                            </select>
                         </div>
                     </div>
 
-                    <h3>Macro-lotes Certificados en Stock (${macroLotesStore.size})</h3>
-                    <table>
-                        <tr><th>Folio</th><th>Variedad</th><th>Proceso</th><th>Peso Disponible</th><th>Precio Ref.</th><th>Puntaje SCA</th></tr>
-                        ${macroLotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.variedad}</td><td>Lavado Especial</td><td>${it.kilogramosTotales} kg</td><td>\$185.00 MXN/kg</td><td><b>86.5 Pts</b></td></tr>" }}
-                    </table>
+                    <div style="display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start;">
+                        <!-- Left Filter Panel -->
+                        <div class="card" style="padding: 20px;">
+                            <h3 style="color: #1B4D3E; margin-top: 0; font-size: 15px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">🔍 Filtros de Búsqueda</h3>
+                            
+                            <div style="margin-bottom: 16px;">
+                                <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Variedad</label>
+                                <label style="display: block; font-size: 13px; color: #334155; margin-bottom: 4px;"><input type="checkbox" checked /> Typica (4)</label>
+                                <label style="display: block; font-size: 13px; color: #334155; margin-bottom: 4px;"><input type="checkbox" checked /> Bourbon (3)</label>
+                                <label style="display: block; font-size: 13px; color: #334155; margin-bottom: 4px;"><input type="checkbox" checked /> Caturra (5)</label>
+                                <label style="display: block; font-size: 13px; color: #334155;"><input type="checkbox" checked /> Geisha (1)</label>
+                            </div>
+
+                            <div style="margin-bottom: 16px;">
+                                <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Proceso</label>
+                                <label style="display: block; font-size: 13px; color: #334155; margin-bottom: 4px;"><input type="checkbox" checked /> Lavado (6)</label>
+                                <label style="display: block; font-size: 13px; color: #334155; margin-bottom: 4px;"><input type="checkbox" checked /> Natural (4)</label>
+                                <label style="display: block; font-size: 13px; color: #334155;"><input type="checkbox" checked /> Honey (2)</label>
+                            </div>
+
+                            <div style="margin-bottom: 16px;">
+                                <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Puntaje de Calidad (SCA)</label>
+                                <input type="range" min="80" max="95" value="85" style="width: 100%; accent-color: #2D7D46;" />
+                                <div style="display: flex; justify-content: space-between; font-size: 11px; color: #64748B;"><span>80 pts</span><span>95+ pts</span></div>
+                            </div>
+
+                            <div style="margin-bottom: 20px;">
+                                <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Comunidad</label>
+                                <select style="padding: 8px; font-size: 13px;">
+                                    <option>Todas las comunidades</option>
+                                    <option>El Mirador</option>
+                                    <option>La Esperanza</option>
+                                    <option>Santa Rita</option>
+                                </select>
+                            </div>
+
+                            <a href="/admin/ficha-tecnica" class="btn" style="width: 100%; text-align: center; margin-bottom: 8px;">Aplicar Filtros</a>
+                        </div>
+
+                        <!-- Right Results List -->
+                        <div>
+                            <p style="font-size: 13px; color: #64748B; margin-top: 0;">Resultados (4 de 12 lotes certificados disponibles)</p>
+                            
+                            <!-- Lot Card 1 -->
+                            <div class="card" style="display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px; flex-wrap: wrap; margin-bottom: 16px;">
+                                <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div style="width: 80px; height: 80px; background: #E2E8F0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 32px;">🍒</div>
+                                    <div>
+                                        <h4 style="margin: 0 0 4px 0; color: #1B4D3E; font-size: 16px;">EXP-001 • Caturra Lavado</h4>
+                                        <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748B;">📍 El Mirador, Hidalgo</p>
+                                        <div style="display: flex; gap: 8px; align-items: center;">
+                                            <span style="background: #E6F4EA; color: #137333; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">Lavado</span>
+                                            <span style="background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">SCA: 86.5</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #475569;">
+                                    <div>⛰️ 1,450 msnm</div>
+                                    <div>📦 5,000 kg</div>
+                                    <div>📅 Cosecha: Nov 2026</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <span style="background: #DCFCE7; color: #166534; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-block; margin-bottom: 6px;">Disponible</span>
+                                    <div style="font-size: 18px; font-weight: 800; color: #1B4D3E; margin-bottom: 8px;">\$185.00 <span style="font-size: 11px; font-weight: normal; color: #64748B;">MXN/kg</span></div>
+                                    <a href="/admin/ficha-tecnica" class="btn" style="padding: 8px 16px; font-size: 13px;">Ver Detalle →</a>
+                                </div>
+                            </div>
+
+                            <!-- Lot Card 2 -->
+                            <div class="card" style="display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px; flex-wrap: wrap; margin-bottom: 16px;">
+                                <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div style="width: 80px; height: 80px; background: #E2E8F0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 32px;">🍒</div>
+                                    <div>
+                                        <h4 style="margin: 0 0 4px 0; color: #1B4D3E; font-size: 16px;">EXP-002 • Bourbon Natural</h4>
+                                        <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748B;">📍 La Esperanza, Hidalgo</p>
+                                        <div style="display: flex; gap: 8px; align-items: center;">
+                                            <span style="background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">Natural</span>
+                                            <span style="background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">SCA: 88.0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #475569;">
+                                    <div>⛰️ 1,600 msnm</div>
+                                    <div>📦 4,000 kg</div>
+                                    <div>📅 Cosecha: Nov 2026</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <span style="background: #DCFCE7; color: #166534; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-block; margin-bottom: 6px;">Disponible</span>
+                                    <div style="font-size: 18px; font-weight: 800; color: #1B4D3E; margin-bottom: 8px;">\$192.00 <span style="font-size: 11px; font-weight: normal; color: #64748B;">MXN/kg</span></div>
+                                    <a href="/admin/ficha-tecnica" class="btn" style="padding: 8px 16px; font-size: 13px;">Ver Detalle →</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 """.trimIndent()
                 call.respondText(renderWebPage("Catálogo B2B y Taza", "/admin/catalogo-b2b", session.name, content), ContentType.Text.Html)
+            }
+
+            get("/admin/ficha-tecnica") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <a href="/admin/catalogo-b2b" style="display: inline-block; margin-bottom: 15px; color: #2D7D46; text-decoration: none; font-weight: bold;">← Volver al Catálogo</a>
+                    <h1 style="color: #1B4D3E; margin-top: 0; font-size: 26px;">Ficha Técnica del Lote</h1>
+                    <p style="color: #64748B; font-size: 14px; margin-bottom: 25px;">Consulta la información completa de calidad, procedencia y trazabilidad del macro-lote.</p>
+                    
+                    <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <div style="width: 80px; height: 80px; background: #E2E8F0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 32px;">🍒</div>
+                            <div>
+                                <h3 style="margin: 0 0 4px 0; color: #1B4D3E; font-size: 18px;">EXP-001 • Caturra Lavado</h3>
+                                <p style="margin: 0 0 8px 0; font-size: 13px; color: #64748B;">📍 El Mirador, Hidalgo</p>
+                                <div style="display: flex; gap: 8px;">
+                                    <span style="background: #E6F4EA; color: #137333; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">Lavado</span>
+                                    <span style="background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">SCA: 86.5</span>
+                                    <span style="background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold;">✓ Certificado</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; color: #7F8C8D; text-transform: uppercase;">Precio de referencia</div>
+                            <div style="font-size: 24px; font-weight: 800; color: #1B4D3E; margin-bottom: 12px;">\$185.00 <span style="font-size: 12px; font-weight: normal; color: #64748B;">MXN/kg</span></div>
+                            <div style="display: flex; gap: 10px;">
+                                <a href="/admin/seguimiento-pedidos" class="btn" style="background: #FFFFFF; color: #1B4D3E; border: 1px solid #1B4D3E;">Solicitar Cotización</a>
+                                <a href="/admin/seguimiento-pedidos" class="btn">Comprar Lote</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Tabs -->
+                    <div style="display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px;">
+                        <span style="background: #2D7D46; color: white; padding: 8px 18px; border-radius: 10px; font-weight: bold; font-size: 13px;">☕ Perfil de Taza</span>
+                        <span style="background: #E2E8F0; color: #475569; padding: 8px 18px; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">🔍 Análisis de Calidad</span>
+                        <span style="background: #E2E8F0; color: #475569; padding: 8px 18px; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">📍 Procedencia</span>
+                        <span style="background: #E2E8F0; color: #475569; padding: 8px 18px; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">📦 Trazabilidad</span>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                        <!-- Left Cup Profile -->
+                        <div class="card">
+                            <h3 style="color: #1B4D3E; margin-top:0;">☕ Perfil de Taza (SCA)</h3>
+                            <div style="font-size: 28px; font-weight: 800; color: #2D7D46; margin-bottom: 15px;">86.5 pts</div>
+                            
+                            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+                                <div><b>Aroma:</b> 8.6 / 10 <div style="background: #E2E8F0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #2D7D46; width: 86%; height: 100%; border-radius: 4px;"></div></div></div>
+                                <div><b>Sabor:</b> 8.6 / 10 <div style="background: #E2E8F0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #2D7D46; width: 86%; height: 100%; border-radius: 4px;"></div></div></div>
+                                <div><b>Acidez:</b> 8.3 / 10 <div style="background: #E2E8F0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #2D7D46; width: 83%; height: 100%; border-radius: 4px;"></div></div></div>
+                                <div><b>Cuerpo:</b> 8.5 / 10 <div style="background: #E2E8F0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #2D7D46; width: 85%; height: 100%; border-radius: 4px;"></div></div></div>
+                                <div><b>Balance:</b> 8.5 / 10 <div style="background: #E2E8F0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #2D7D46; width: 85%; height: 100%; border-radius: 4px;"></div></div></div>
+                                <div><b>Postgusto:</b> 8.6 / 10 <div style="background: #E2E8F0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #2D7D46; width: 86%; height: 100%; border-radius: 4px;"></div></div></div>
+                            </div>
+
+                            <p style="font-size: 12px; color: #64748B; margin-top: 20px;">Café de perfil balanceado, con notas cítricas, caramelo y chocolate. Cuerpo medio y acidez brillante.</p>
+                        </div>
+
+                        <!-- Right General Info & Certifications -->
+                        <div>
+                            <div class="card">
+                                <h3 style="color: #1B4D3E; margin-top:0;">ℹ️ Información General</h3>
+                                <table style="margin-top: 0; box-shadow: none;">
+                                    <tr><td><b>Variedad:</b></td><td>Caturra</td></tr>
+                                    <tr><td><b>Proceso:</b></td><td>Lavado Especial</td></tr>
+                                    <tr><td><b>Altitud:</b></td><td>1,450 msnm</td></tr>
+                                    <tr><td><b>Stock Disponible:</b></td><td>5,000 kg</td></tr>
+                                    <tr><td><b>Cosecha:</b></td><td>Noviembre 2026</td></tr>
+                                </table>
+                            </div>
+
+                            <div class="card">
+                                <h3 style="color: #1B4D3E; margin-top:0;">🏅 Certificaciones</h3>
+                                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                                    <span style="background: #DCFCE7; color: #166534; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: bold;">🌱 Orgánico</span>
+                                    <span style="background: #FEF9C3; color: #854D0E; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: bold;">🤝 Comercio Justo</span>
+                                    <span style="background: #DBEAFE; color: #1E40AF; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: bold;">📍 100% Trazable</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                """.trimIndent()
+                call.respondText(renderWebPage("Ficha Técnica del Lote", "/admin/ficha-tecnica", session.name, content), ContentType.Text.Html)
             }
 
             get("/admin/seguimiento-pedidos") {
