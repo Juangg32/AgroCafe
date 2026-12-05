@@ -381,70 +381,130 @@ fun main() {
                     <html lang="es">
                     <head>
                         <meta charset="UTF-8">
-                        <title>AgroCafé - Iniciar Sesión</title>
                         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>AgroCafé - Iniciar Sesión</title>
                         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
                             * { box-sizing: border-box; }
-                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #2C1E16 0%, #1B4D3E 100%); margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #2C3E50; }
-                            .login-card { background: #FFFFFF; padding: 40px 35px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); width: 100%; max-width: 440px; text-align: center; border: 1px solid rgba(198,124,78,0.2); }
-                            .coffee-icon { font-size: 45px; margin-bottom: 5px; display: inline-block; background: #F9F6F0; padding: 12px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin: 0 0 4px 0; font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
-                            p { color: #7F8C8D; font-size: 13px; margin-bottom: 25px; line-height: 1.4; }
-                            .form-group { text-align: left; margin-bottom: 15px; }
-                            label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
-                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; transition: border-color 0.2s; }
-                            input:focus { outline: none; border-color: #2D7D46; background: #FFFFFF !important; }
-                            .btn-primary { background: #2D7D46; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
-                            .btn-primary:hover { background: #1B4D3E; }
-                            .divider { display: flex; align-items: center; text-align: center; color: #94A3B8; font-size: 12px; margin: 20px 0; }
-                            .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #E2E8F0; }
-                            .divider span { padding: 0 10px; }
-                            .btn-google { background: #FFFFFF; color: #2C1E16; border: 2px solid #E2E8F0; padding: 12px 20px; border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: all 0.2s ease; box-sizing: border-box; }
-                            .btn-google:hover { background: #F8FAFC; border-color: #C67C4E; }
-                            .footer-note { margin-top: 25px; font-size: 13px; color: #64748B; }
-                            .footer-note a { color: #2D7D46; font-weight: bold; text-decoration: none; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; min-height: 100vh; display: flex; background: #F9F6F0; }
+                            .split-layout { display: flex; width: 100%; min-height: 100vh; }
+                            .left-pane { background: #1B4D3E; color: white; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 60px; }
+                            .left-content { max-width: 480px; margin: 0 auto; }
+                            .logo-badge { width: 80px; height: 80px; background: #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); margin-bottom: 30px; }
+                            .left-pane h1 { font-size: 38px; font-weight: 800; margin: 0 0 10px 0; letter-spacing: 0.5px; }
+                            .left-pane p { font-size: 16px; opacity: 0.9; line-height: 1.5; margin-bottom: 40px; color: #E2E8F0; }
+                            .bullet-item { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: 15px; font-weight: 500; color: #F1F5F9; }
+                            .check-circle { width: 22px; height: 22px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #4ADE80; font-weight: bold; flex-shrink: 0; }
+                            
+                            .right-pane { background: #F9F6F0; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; }
+                            .login-card { background: #FFFFFF; padding: 45px 40px; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.08); width: 100%; max-width: 440px; border: 1px solid rgba(198,124,78,0.15); box-sizing: border-box; text-align: center; }
+                            .login-card h2 { color: #1B4D3E; margin: 0 0 6px 0; font-size: 26px; font-weight: 800; }
+                            .login-card .sub { color: #7F8C8D; font-size: 13px; margin-bottom: 30px; line-height: 1.4; }
+                            
+                            .input-box { position: relative; margin-bottom: 18px; text-align: left; }
+                            .input-box label { display: block; font-size: 12px; font-weight: bold; color: #1B4D3E; margin-bottom: 6px; }
+                            .input-field-wrapper { position: relative; display: flex; align-items: center; }
+                            .input-icon { position: absolute; left: 14px; color: #64748B; font-size: 16px; }
+                            .input-box input { width: 100%; padding: 14px 14px 14px 44px; border: 1px solid #CBD5E1; border-radius: 14px; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; }
+                            .input-box input:focus { outline: none; border-color: #2D7D46; box-shadow: 0 0 0 3px rgba(45,125,70,0.15); }
+                            .toggle-show { position: absolute; right: 14px; background: none; border: none; color: #7F8C8D; font-size: 13px; font-weight: bold; cursor: pointer; }
+                            
+                            .forgot-link { display: block; text-align: right; font-size: 12px; color: #C67C4E; font-weight: 600; text-decoration: none; margin-bottom: 24px; }
+                            .forgot-link:hover { text-decoration: underline; }
+                            
+                            .btn-login { background: #52796F; color: white; border: none; padding: 14px; border-radius: 14px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; margin-bottom: 12px; transition: background 0.2s; }
+                            .btn-login:hover { background: #354F52; }
+                            
+                            .btn-qr { background: #FFFFFF; color: #2C1E16; border: 1px solid #CBD5E1; padding: 14px; border-radius: 14px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; text-decoration: none; display: inline-block; transition: all 0.2s; }
+                            .btn-qr:hover { background: #F1F5F9; }
+                            
+                            .footer-register { margin-top: 25px; font-size: 13px; color: #64748B; text-align: center; }
+                            .footer-register a { color: #2D7D46; font-weight: bold; text-decoration: none; }
+                            .footer-register a:hover { text-decoration: underline; }
                             .error-banner { background: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 15px; text-align: center; }
+
+                            @media (max-width: 900px) {
+                                .split-layout { flex-direction: column; }
+                                .left-pane { padding: 40px 20px; text-align: center; }
+                                .left-content { margin: 0 auto; }
+                                .bullet-item { justify-content: center; }
+                                .right-pane { padding: 20px; }
+                            }
                         </style>
                     </head>
                     <body>
-                        <div class="login-card">
-                            <div class="coffee-icon">☕</div>
-                            <h1>AgroCafé</h1>
-                            <p>Sistema de Trazabilidad y Gestión Comunitaria</p>
+                        <div class="split-layout">
+                            <div class="left-pane">
+                                <div class="left-content">
+                                    <div class="logo-badge">☕</div>
+                                    <h1>AgroCafé</h1>
+                                    <p>Plataforma Integral de Trazabilidad y Comercio B2B</p>
+                                    <div class="bullet-item">
+                                        <div class="check-circle">✓</div>
+                                        <span>Gestión de lotes y trazabilidad en tiempo real</span>
+                                    </div>
+                                    <div class="bullet-item">
+                                        <div class="check-circle">✓</div>
+                                        <span>Acceso a contratos y comercio B2B</span>
+                                    </div>
+                                    <div class="bullet-item">
+                                        <div class="check-circle">✓</div>
+                                        <span>Monitoreo y reportes administrativos</span>
+                                    </div>
+                                </div>
+                            </div>
                             
-                            ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
+                            <div class="right-pane">
+                                <div class="login-card">
+                                    <h2>Iniciar Sesión</h2>
+                                    <div class="sub">Accede al panel administrativo o portal comercial</div>
+                                    
+                                    ${if (errorMsg != null) "<div class='error-banner'>$errorMsg</div>" else ""}
 
-                            <form method="POST" action="/login-web">
-                                <div class="form-group">
-                                    <label>Correo o Usuario:</label>
-                                    <input type="text" name="email" placeholder="ejemplo@agrocafe.com" required />
+                                    <form method="POST" action="/login-web">
+                                        <div class="input-box">
+                                            <label>Correo Electrónico</label>
+                                            <div class="input-field-wrapper">
+                                                <span class="input-icon">✉️</span>
+                                                <input type="text" name="email" placeholder="admin@agrocafe.mx" required />
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="input-box">
+                                            <label>Contraseña</label>
+                                            <div class="input-field-wrapper">
+                                                <span class="input-icon">🔒</span>
+                                                <input type="password" id="passInput" name="password" placeholder="••••••••" required style="padding-right: 70px;" />
+                                                <button type="button" class="toggle-show" onclick="togglePass()">Mostrar</button>
+                                            </div>
+                                        </div>
+                                        
+                                        <a href="/forgot-password" class="forgot-link">¿Olvidaste tu contraseña? Recuperar acceso</a>
+                                        
+                                        <button type="submit" class="btn-login">Iniciar Sesión</button>
+                                        <a href="/verificar/MACRO-2026" class="btn-qr" target="_blank">Verificar Código QR Público</a>
+                                    </form>
+
+                                    <div class="footer-register">
+                                        ¿Aún no tienes cuenta? <a href="/register-web">Regístrate aquí</a>
+                                    </div>
                                 </div>
-                                <div class="form-group">
-                                    <label>Contraseña:</label>
-                                    <input type="password" name="password" placeholder="••••••••" required />
-                                </div>
-                                <button type="submit" class="btn-primary">Iniciar Sesión</button>
-                            </form>
-
-                            <div class="divider"><span>o continuar con</span></div>
-
-                            <a href="/login-google" class="btn-google" id="login-btn" onclick="startLogin(event)">
-                                <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.14v3.15C3.15 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.14C.41 8.03 0 9.67 0 12s.41 3.97 1.14 5.42l4.14-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.58l4.14 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
-                                <span id="btn-text">Continuar con Google</span>
-                            </a>
-                            <script>
-                                function startLogin(e) {
-                                    const btn = document.getElementById('login-btn');
-                                    const text = document.getElementById('btn-text');
-                                    text.innerText = 'Conectando con Google...';
-                                    btn.style.opacity = '0.7';
-                                    btn.style.pointerEvents = 'none';
-                                }
-                            </script>
-
-                            <div class="footer-note">¿No tienes cuenta? <a href="/register-web">Registrarse</a></div>
+                            </div>
                         </div>
+
+                        <script>
+                            function togglePass() {
+                                const input = document.getElementById('passInput');
+                                const btn = event.target;
+                                if (input.type === 'password') {
+                                    input.type = 'text';
+                                    btn.innerText = 'Ocultar';
+                                } else {
+                                    input.type = 'password';
+                                    btn.innerText = 'Mostrar';
+                                }
+                            }
+                        </script>
                     </body>
                     </html>
                 """.trimIndent()
