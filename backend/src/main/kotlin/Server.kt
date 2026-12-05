@@ -55,6 +55,42 @@ data class ChangePasswordRequest(val email: String, val oldPassword: String, val
 private val recoveryTokens = mutableMapOf<String, String>()
 
 @Serializable
+data class CompradorB2B(
+    val id: String,
+    val razonSocial: String,
+    val pais: String,
+    val rfc: String,
+    val volumenInteresKg: Double,
+    val tipoComprador: String,
+    val correo: String,
+    val telefono: String
+)
+
+@Serializable
+data class SolicitudCotizacionB2B(
+    val id: String,
+    val compradorRazonSocial: String,
+    val macroLoteCodigo: String,
+    val cantidadKg: Double,
+    val incoterm: String,
+    val subtotalReferencial: Double,
+    val estado: String,
+    val guiaRastreoro: String
+)
+
+private val compradoresB2BStore = CopyOnWriteArrayList<CompradorB2B>(
+    listOf(
+        CompradorB2B("COMP-1", "Café Global Imports S.A.", "México", "CGI860220K89", 5000.0, "Importador", "compras@cafeglobal.com", "+52 775 123 4567")
+    )
+)
+
+private val solicitudesB2BStore = CopyOnWriteArrayList<SolicitudCotizacionB2B>(
+    listOf(
+        SolicitudCotizacionB2B("COT-101", "Café Global Imports S.A.", "MACRO-2026", 2000.0, "FOB (en origen)", 370000.0, "En Tránsito", "LG-784522963")
+    )
+)
+
+@Serializable
 data class LoginResponse(
     val success: Boolean,
     val message: String,
@@ -264,6 +300,9 @@ fun main() {
                 "/admin/macrolotes" to "📦 Macro-lotes",
                 "/admin/microlotes-filtro" to "🔍 Micro-lotes",
                 "/admin/financiero" to "💰 Prorrateo & Precios",
+                "/admin/compradores-b2b" to "🤝 Compradores B2B",
+                "/admin/catalogo-b2b" to "☕ Catálogo & Taza",
+                "/admin/seguimiento-pedidos" to "🚚 Pedidos B2B",
                 "/admin/solicitudes" to "🛒 Solicitudes",
                 "/admin/ventas" to "📄 Ventas",
                 "/admin/reportes" to "📊 Reportes & Clima",
@@ -1390,6 +1429,134 @@ fun main() {
                     </html>
                 """.trimIndent()
                 call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/admin/compradores-b2b") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val msg = call.parameters["msg"]
+                val content = """
+                    <h1>🤝 Registro y Gestión de Compradores B2B (Sección 3.4)</h1>
+                    <p>Alta de clientes empresariales externos para operar en el portal comercial B2B.</p>
+                    
+                    ${if (msg != null) "<div style='background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; padding: 12px; border-radius: 12px; margin-bottom: 20px;'>$msg</div>" else ""}
+
+                    <div class="card">
+                        <h3 style="color: #1B4D3E; margin-top: 0;">Registrar Nuevo Comprador B2B</h3>
+                        <form method="POST" action="/admin/compradores-b2b/crear">
+                            <div style="margin-bottom: 12px;">
+                                <label>Razón Social:</label>
+                                <input type="text" name="razonSocial" placeholder="Ej. Café Global Imports S.A." required />
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                <label>País:</label>
+                                <input type="text" name="pais" placeholder="Ej. México / Estados Unidos" required />
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                <label>RFC / ID Fiscal:</label>
+                                <input type="text" name="rfc" placeholder="Ej. CGI860220K89" required />
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                <label>Volumen de Interés (kg/mes):</label>
+                                <input type="number" name="volumenInteresKg" placeholder="Ej. 5000" required />
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                <label>Tipo de Comprador:</label>
+                                <select name="tipoComprador">
+                                    <option value="Importador">Importador</option>
+                                    <option value="Tostador">Tostador</option>
+                                    <option value="Mayorista">Mayorista</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                <label>Correo de Contacto:</label>
+                                <input type="email" name="correo" placeholder="compras@cafeglobal.com" required />
+                            </div>
+                            <div style="margin-bottom: 16px;">
+                                <label>Teléfono de Contacto:</label>
+                                <input type="text" name="telefono" placeholder="+52 775 123 4567" required />
+                            </div>
+                            <button type="submit" class="btn">Registrarse como Comprador</button>
+                        </form>
+                    </div>
+
+                    <h3>Compradores B2B Registrados (${compradoresB2BStore.size})</h3>
+                    <table>
+                        <tr><th>Razón Social</th><th>País</th><th>RFC / ID</th><th>Volumen (kg/mes)</th><th>Tipo</th><th>Contacto</th></tr>
+                        ${compradoresB2BStore.joinToString("") { "<tr><td><b>${it.razonSocial}</b></td><td>${it.pais}</td><td>${it.rfc}</td><td>${it.volumenInteresKg} kg</td><td>${it.tipoComprador}</td><td>${it.correo}</td></tr>" }}
+                    </table>
+                """.trimIndent()
+                call.respondText(renderWebPage("Compradores B2B", "/admin/compradores-b2b", session.name, content), ContentType.Text.Html)
+            }
+
+            post("/admin/compradores-b2b/crear") {
+                val params = call.receiveParameters()
+                val nueva = CompradorB2B(
+                    id = "COMP-${System.currentTimeMillis()}",
+                    razonSocial = params["razonSocial"] ?: "Empresa S.A.",
+                    pais = params["pais"] ?: "México",
+                    rfc = params["rfc"] ?: "RFC000000XXX",
+                    volumenInteresKg = params["volumenInteresKg"]?.toDoubleOrNull() ?: 1000.0,
+                    tipoComprador = params["tipoComprador"] ?: "Importador",
+                    correo = params["correo"] ?: "contacto@empresa.com",
+                    telefono = params["telefono"] ?: "+52 555 000 0000"
+                )
+                compradoresB2BStore.add(nueva)
+                call.respondRedirect("/admin/compradores-b2b?msg=Comprador+registrado+exitosamente")
+            }
+
+            get("/admin/catalogo-b2b") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <h1>☕ Catálogo de Macro-lotes Disponibles & Perfil de Taza (Secciones 3.5 & 3.6)</h1>
+                    <p>Exploración de lotes certificados con puntaje SCA, proceso y atributos sensoriales detallados.</p>
+                    
+                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                        <h3 style="color: #1B4D3E; margin-top:0;">🌟 Perfil Sensorial Estándar (Atributos de Taza SCA)</h3>
+                        <p style="font-size: 13px; color: #166534;">Puntaje Global SCA: <b>86.5 Pts</b> (Café de Especialidad)</p>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px;">
+                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Aroma:</b> 8.6 / 10</div>
+                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Sabor:</b> 8.6 / 10</div>
+                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Acidez:</b> 8.3 / 10</div>
+                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Cuerpo:</b> 8.5 / 10</div>
+                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Balance:</b> 8.5 / 10</div>
+                            <div style="background: white; padding: 10px; border-radius: 8px; text-align: center;"><b>Postgusto:</b> 8.6 / 10</div>
+                        </div>
+                    </div>
+
+                    <h3>Macro-lotes Certificados en Stock (${macroLotesStore.size})</h3>
+                    <table>
+                        <tr><th>Folio</th><th>Variedad</th><th>Proceso</th><th>Peso Disponible</th><th>Precio Ref.</th><th>Puntaje SCA</th></tr>
+                        ${macroLotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.variedad}</td><td>Lavado Especial</td><td>${it.kilogramosTotales} kg</td><td>\$185.00 MXN/kg</td><td><b>86.5 Pts</b></td></tr>" }}
+                    </table>
+                """.trimIndent()
+                call.respondText(renderWebPage("Catálogo B2B y Taza", "/admin/catalogo-b2b", session.name, content), ContentType.Text.Html)
+            }
+
+            get("/admin/seguimiento-pedidos") {
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <h1>🚚 Solicitudes, Cotizaciones y Seguimiento Logístico B2B (Secciones 3.7 & 3.8)</h1>
+                    <p>Monitoreo en tiempo real de estatus de cotizaciones, cálculo de subtotales por Incoterms y guía de rastreo.</p>
+                    
+                    <h3>Pedidos y Cotizaciones Registradas (${solicitudesB2BStore.size})</h3>
+                    <table>
+                        <tr><th>Folio</th><th>Comprador</th><th>Macro-lote</th><th>Cantidad</th><th>Incoterm</th><th>Subtotal Referencial</th><th>Guía de Rastreo</th><th>Estatus</th></tr>
+                        ${solicitudesB2BStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.compradorRazonSocial}</td><td>${it.macroLoteCodigo}</td><td>${it.cantidadKg} kg</td><td>${it.incoterm}</td><td>\$${it.subtotalReferencial} MXN</td><td><code>${it.guiaRastreoro}</code></td><td><span style='color: #2D7D46; font-weight: bold;'>${it.estado}</span></td></tr>" }}
+                    </table>
+                """.trimIndent()
+                call.respondText(renderWebPage("Seguimiento de Pedidos B2B", "/admin/seguimiento-pedidos", session.name, content), ContentType.Text.Html)
             }
 
             // --- NUEVOS MÓDULOS WEB COMPLETOS (RN-W-01 A RN-W-13) ---
