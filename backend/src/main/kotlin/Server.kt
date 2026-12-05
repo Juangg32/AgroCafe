@@ -355,14 +355,14 @@ fun main() {
                         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; display: flex; min-height: 100vh; }
                         
                         /* Sidebar */
-                        .sidebar { width: 260px; background: #14382D; color: white; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 16px; position: fixed; height: 100vh; top: 0; left: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.1); z-index: 100; overflow-y: auto; }
+                        .sidebar { width: 260px; background: #2C1E16; color: white; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 16px; position: fixed; height: 100vh; top: 0; left: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.15); z-index: 100; overflow-y: auto; }
                         .sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 20px; }
-                        .brand-icon { width: 42px; height: 42px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
-                        .sidebar-brand h2 { font-size: 20px; font-weight: 800; margin: 0; color: white; }
+                        .brand-icon { width: 42px; height: 42px; background: #C67C4E; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; color: white; }
+                        .sidebar-brand h2 { font-size: 20px; font-weight: 800; margin: 0; color: #F9F6F0; }
                         .sidebar-menu { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-                        .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: #CBD5E1; text-decoration: none; font-size: 14px; font-weight: 600; transition: all 0.2s; }
-                        .sidebar-item:hover, .sidebar-item.active { background: #2D7D46; color: white; }
-                        .sidebar-footer { padding: 12px; font-size: 11px; color: #94A3B8; border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 8px; }
+                        .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: #D1D5DB; text-decoration: none; font-size: 14px; font-weight: 600; transition: all 0.2s; }
+                        .sidebar-item:hover, .sidebar-item.active { background: #C67C4E; color: white; box-shadow: 0 4px 12px rgba(198,124,78,0.3); }
+                        .sidebar-footer { padding: 12px; font-size: 11px; color: #9CA3AF; border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 8px; }
                         
                         /* Main Wrapper */
                         .main-wrapper { margin-left: 260px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
