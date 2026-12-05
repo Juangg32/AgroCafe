@@ -255,6 +255,88 @@ fun main() {
             json(jsonFormat)
         }
 
+        fun getWebNavbar(activeRoute: String = ""): String {
+            val items = listOf(
+                "/" to "🏠 Dashboard",
+                "/admin/lotes-crud" to "🌱 Lotes Cosecha",
+                "/admin/usuarios" to "👤 Usuarios",
+                "/admin/comunidades" to "🏡 Comunidades",
+                "/admin/macrolotes" to "📦 Macro-lotes",
+                "/admin/microlotes-filtro" to "🔍 Micro-lotes",
+                "/admin/financiero" to "💰 Prorrateo & Precios",
+                "/admin/solicitudes" to "🛒 Solicitudes",
+                "/admin/ventas" to "📄 Ventas",
+                "/admin/reportes" to "📊 Reportes & Clima",
+                "/admin/ajustes" to "⚙️ Ajustes",
+                "/verificar/MACRO-2026" to "🔍 Portal QR"
+            )
+
+            val linksHtml = items.joinToString("") { (route, label) ->
+                val isActive = route == activeRoute
+                val activeStyle = if (isActive) "background: #2D7D46; color: white;" else ""
+                "<a href=\"$route\" style=\"color: #E2E8F0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px; transition: all 0.2s ease; $activeStyle\">$label</a>"
+            }
+
+            return "<nav class=\"navbar\">$linksHtml</nav>"
+        }
+
+        fun renderWebPage(title: String, activeRoute: String, sessionName: String, contentHtml: String): String {
+            return """
+                <!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>AgroCafé - $title</title>
+                    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+                    <style>
+                        * { box-sizing: border-box; }
+                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; min-height: 100vh; }
+                        header { background: linear-gradient(135deg, #1B4D3E 0%, #113328 100%); color: white; padding: 20px 32px; box-shadow: 0 4px 20px rgba(27,77,62,0.15); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+                        .navbar { background: #14382D; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 32px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
+                        .navbar a { color: #E2E8F0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px; transition: all 0.2s ease; }
+                        .navbar a:hover { background: #2D7D46; color: white; }
+                        .container { max-width: 1200px; width: 92%; margin: 35px auto; padding: 0; }
+                        .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.12); margin-bottom: 25px; }
+                        h1 { color: #1B4D3E; margin-top: 0; font-size: 24px; font-weight: 800; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+                        th, td { padding: 14px 18px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+                        th { background: #1B4D3E; color: white; font-weight: 600; font-size: 14px; }
+                        tr:hover { background-color: #F8FAFC; }
+                        input, select { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; }
+                        .btn { background: #2D7D46; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s; }
+                        .btn:hover { background: #1B4D3E; }
+                        .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+                        .user-info { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 14px; }
+                        .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; }
+                        @media (max-width: 768px) {
+                            header { padding: 16px; flex-direction: column; align-items: flex-start; }
+                            .navbar { padding: 10px 16px; }
+                            .container { width: 95%; margin: 20px auto; }
+                            table { display: block; overflow-x: auto; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <header>
+                        <div>
+                            <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé</h1>
+                        </div>
+                        <div class="user-info">
+                            <span>👤 <b>$sessionName</b></span>
+                            <a href="/logout" class="btn-logout">Cerrar Sesión</a>
+                            <span class="badge">🟢 Administrador</span>
+                        </div>
+                    </header>
+                    ${getWebNavbar(activeRoute)}
+                    <div class="container">
+                        $contentHtml
+                    </div>
+                </body>
+                </html>
+            """.trimIndent()
+        }
+
         routing {
             get("/login") {
                 val errorMsg = call.parameters["error"]
