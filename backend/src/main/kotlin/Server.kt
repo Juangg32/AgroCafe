@@ -1667,57 +1667,105 @@ fun main() {
                 }
                 val msg = call.parameters["msg"]
                 val content = """
-                    <h1>🤝 Registro y Gestión de Compradores B2B (Sección 3.4)</h1>
-                    <p>Alta de clientes empresariales externos para operar en el portal comercial B2B.</p>
-                    
-                    ${if (msg != null) "<div style='background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; padding: 12px; border-radius: 12px; margin-bottom: 20px;'>$msg</div>" else ""}
-
-                    <div class="card">
-                        <h3 style="color: #1B4D3E; margin-top: 0;">Registrar Nuevo Comprador B2B</h3>
-                        <form method="POST" action="/admin/compradores-b2b/crear">
-                            <div style="margin-bottom: 12px;">
-                                <label>Razón Social:</label>
-                                <input type="text" name="razonSocial" placeholder="Ej. Café Global Imports S.A." required />
-                            </div>
-                            <div style="margin-bottom: 12px;">
-                                <label>País:</label>
-                                <input type="text" name="pais" placeholder="Ej. México / Estados Unidos" required />
-                            </div>
-                            <div style="margin-bottom: 12px;">
-                                <label>RFC / ID Fiscal:</label>
-                                <input type="text" name="rfc" placeholder="Ej. CGI860220K89" required />
-                            </div>
-                            <div style="margin-bottom: 12px;">
-                                <label>Volumen de Interés (kg/mes):</label>
-                                <input type="number" name="volumenInteresKg" placeholder="Ej. 5000" required />
-                            </div>
-                            <div style="margin-bottom: 12px;">
-                                <label>Tipo de Comprador:</label>
-                                <select name="tipoComprador">
-                                    <option value="Importador">Importador</option>
-                                    <option value="Tostador">Tostador</option>
-                                    <option value="Mayorista">Mayorista</option>
-                                </select>
-                            </div>
-                            <div style="margin-bottom: 12px;">
-                                <label>Correo de Contacto:</label>
-                                <input type="email" name="correo" placeholder="compras@cafeglobal.com" required />
-                            </div>
-                            <div style="margin-bottom: 16px;">
-                                <label>Teléfono de Contacto:</label>
-                                <input type="text" name="telefono" placeholder="+52 775 123 4567" required />
-                            </div>
-                            <button type="submit" class="btn">Registrarse como Comprador</button>
-                        </form>
+                    <div style="margin-bottom: 25px;">
+                        <span style="font-size: 13px; color: #64748B;">← Mi Perfil</span>
+                        <h1 style="margin: 4px 0 6px 0; color: #1B4D3E; font-size: 26px;">Registro de Comprador</h1>
+                        <p style="margin: 0; color: #64748B; font-size: 14px;">Crea tu cuenta como cliente externo para acceder al portal comercial B2B.</p>
                     </div>
 
-                    <h3>Compradores B2B Registrados (${compradoresB2BStore.size})</h3>
-                    <table>
-                        <tr><th>Razón Social</th><th>País</th><th>RFC / ID</th><th>Volumen (kg/mes)</th><th>Tipo</th><th>Contacto</th></tr>
-                        ${compradoresB2BStore.joinToString("") { "<tr><td><b>${it.razonSocial}</b></td><td>${it.pais}</td><td>${it.rfc}</td><td>${it.volumenInteresKg} kg</td><td>${it.tipoComprador}</td><td>${it.correo}</td></tr>" }}
-                    </table>
+                    ${if (msg != null) "<div style='background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; padding: 12px; border-radius: 12px; margin-bottom: 20px;'>$msg</div>" else ""}
+
+                    <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start;">
+                        <!-- Left Form Card -->
+                        <div class="card">
+                            <h3 style="color: #1B4D3E; margin-top: 0; font-size: 16px; border-bottom: 1px solid #E2E8F0; padding-bottom: 12px; display: flex; align-items: center; gap: 8px;">🏢 Datos de la Empresa</h3>
+                            <form method="POST" action="/admin/compradores-b2b/crear">
+                                <div style="margin-bottom: 14px;">
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Razón Social <span style="color: #DC2626;">*</span></label>
+                                    <input type="text" name="razonSocial" placeholder="Café Global Imports S.A." required />
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">País <span style="color: #DC2626;">*</span></label>
+                                        <select name="pais" style="padding: 12px 14px; border-radius: 12px;">
+                                            <option value="México">🇲🇽 México</option>
+                                            <option value="Estados Unidos">🇺🇸 Estados Unidos</option>
+                                            <option value="Canadá">🇨🇦 Canadá</option>
+                                            <option value="España">🇪🇸 España</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">RFC / ID Fiscal <span style="color: #DC2626;">*</span></label>
+                                        <input type="text" name="rfc" placeholder="CGI860220K89" required />
+                                    </div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Volumen de Interés (kg/mes) <span style="color: #DC2626;">*</span></label>
+                                        <input type="number" name="volumenInteresKg" placeholder="5,000" required />
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Tipo de Comprador <span style="color: #DC2626;">*</span></label>
+                                        <select name="tipoComprador" style="padding: 12px 14px; border-radius: 12px;">
+                                            <option value="Importador">Importador</option>
+                                            <option value="Tostador">Tostador</option>
+                                            <option value="Mayorista">Mayorista</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Correo de Contacto <span style="color: #DC2626;">*</span></label>
+                                        <input type="email" name="correo" placeholder="compras@cafeglobal.com" required />
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Teléfono de Contacto <span style="color: #DC2626;">*</span></label>
+                                        <input type="text" name="telefono" placeholder="+52 775 123 4567" required />
+                                    </div>
+                                </div>
+                                <div style="margin-bottom: 20px;">
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Comentarios (opcional)</label>
+                                    <textarea name="comentarios" rows="3" placeholder="Interés en café lavado de especialidad para exportación..." style="width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; font-size: 14px; outline: none; background: #FFFFFF;"></textarea>
+                                </div>
+                                <div style="display: flex; gap: 12px;">
+                                    <button type="submit" class="btn" style="flex: 1; text-align: center;">Registrarse</button>
+                                    <a href="/" class="btn" style="background: #E2E8F0; color: #334155; text-align: center; flex: 1; text-decoration: none; padding-top: 14px;">Cancelar</a>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Right Benefits Card -->
+                        <div class="card" style="background: #FFFFFF; overflow: hidden; padding: 0;">
+                            <div style="padding: 24px;">
+                                <h3 style="color: #1B4D3E; margin-top: 0; font-size: 16px; display: flex; align-items: center; gap: 8px;">🤝 ¿Por qué registrarte?</h3>
+                                <p style="font-size: 13px; color: #64748B; line-height: 1.5; margin-bottom: 20px;">Accede a lotes certificados, solicita cotizaciones y gestiona tus compras de café de forma segura y transparente.</p>
+                                
+                                <div style="display: flex; flex-direction: column; gap: 14px; font-size: 13px; color: #334155;">
+                                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                                        <span style="color: #166534; font-weight: bold; font-size: 16px;">✓</span>
+                                        <div><b>Catálogo exclusivo B2B</b><br><span style="color: #64748B; font-size: 12px;">Explora macro-lotes certificados.</span></div>
+                                    </div>
+                                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                                        <span style="color: #166534; font-weight: bold; font-size: 16px;">✓</span>
+                                        <div><b>Cotizaciones y compras</b><br><span style="color: #64748B; font-size: 12px;">Solicita precios y realiza pedidos directamente.</span></div>
+                                    </div>
+                                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                                        <span style="color: #166534; font-weight: bold; font-size: 16px;">✓</span>
+                                        <div><b>Trazabilidad y calidad</b><br><span style="color: #64748B; font-size: 12px;">Consulta la procedencia y análisis de cada lote.</span></div>
+                                    </div>
+                                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                                        <span style="color: #166534; font-weight: bold; font-size: 16px;">✓</span>
+                                        <div><b>Documentación oficial</b><br><span style="color: #64748B; font-size: 12px;">Descarga contratos, facturas y certificados.</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="height: 160px; background: linear-gradient(135deg, #1B4D3E 0%, #2D7D46 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 45px; position: relative;">
+                                🍒☕
+                            </div>
+                        </div>
+                    </div>
                 """.trimIndent()
-                call.respondText(renderWebPage("Compradores B2B", "/admin/compradores-b2b", session.name, content), ContentType.Text.Html)
+                call.respondText(renderWebPage("Registro de Comprador", "/admin/compradores-b2b", session.name, content), ContentType.Text.Html)
             }
 
             post("/admin/compradores-b2b/crear") {
