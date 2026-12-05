@@ -839,28 +839,75 @@ fun main() {
                         </header>
                         ${getWebNavbar("/")}
                         <div class="container">
-                            <div class="weather-card">
-                                <div style="font-size: 45px;">🌤️</div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
                                 <div>
-                                    <h3 id="weather-title" style="margin: 0 0 5px 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.9;">Clima en tu Ubicación Actual</h3>
-                                    <div id="weather-info" style="font-size: 20px; font-weight: 800;">Cargando clima en tiempo real...</div>
-                                    <p style="margin: 4px 0 0 0; font-size: 12px; opacity: 0.85;">Condiciones óptimas para el cultivo y secado de café de altura.</p>
+                                    <h1 style="margin: 0; color: #1B4D3E; font-size: 26px;">Panel de Control</h1>
+                                    <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Bienvenido, <b>${session.name}</b>. Aquí tienes un resumen general de la operación.</p>
+                                </div>
+                                <div style="background: white; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #1B4D3E; border: 1px solid #E2E8F0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
+                                    📅 27 de Noviembre de 2026
                                 </div>
                             </div>
 
-                            <div class="stats-grid">
-                                <div class="card">
-                                    <h3>Total Productores</h3>
-                                    <p>${totalProd}</p>
+                            <!-- 4 Top KPI Cards -->
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                                <div class="card" style="margin-bottom: 0;">
+                                    <h3>Lotes Activos</h3>
+                                    <p>12</p>
+                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +20% vs. mes anterior</span>
                                 </div>
-                                <div class="card">
-                                    <h3>Macro-lotes Disponibles</h3>
-                                    <p>${totalMacro}</p>
+                                <div class="card" style="margin-bottom: 0;">
+                                    <h3>Producción Total</h3>
+                                    <p>8,450 kg</p>
+                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +12% vs. mes anterior</span>
                                 </div>
-                                <div class="card">
-                                    <h3>Ventas Registradas</h3>
-                                    <p>${totalVentas}</p>
+                                <div class="card" style="margin-bottom: 0;">
+                                    <h3>Contratos B2B</h3>
+                                    <p>5</p>
+                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +25% vs. mes anterior</span>
                                 </div>
+                                <div class="card" style="margin-bottom: 0;">
+                                    <h3>Certificados Emitidos</h3>
+                                    <p>9</p>
+                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +50% vs. mes anterior</span>
+                                </div>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 30px;">
+                                <!-- Production Chart -->
+                                <div class="card" style="margin-bottom: 0;">
+                                    <h3 style="color: #1B4D3E; margin-top:0;">📈 Producción de Café <span style="font-size: 11px; font-weight: normal; color: #64748B;">Kilogramos por mes</span></h3>
+                                    <div style="height: 180px; background: #F8FAFC; border-radius: 12px; display: flex; align-items: flex-end; justify-content: space-around; padding: 20px; border: 1px solid #E2E8F0; position: relative;">
+                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 60px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Jun</span></div>
+                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 80px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Jul</span></div>
+                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 95px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Ago</span></div>
+                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 110px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Sep</span></div>
+                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 130px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Oct</span></div>
+                                        <div style="text-align: center;"><div style="background: #1B4D3E; width: 35px; height: 160px; border-radius: 6px 6px 0 0; margin: 0 auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: bold;">8,450 kg</div><span style="font-size: 11px; color: #1B4D3E; font-weight: bold;">Nov</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Quick Actions -->
+                                <div class="card" style="margin-bottom: 0;">
+                                    <h3 style="color: #1B4D3E; margin-top:0;">⚡ Accesos Rápidos</h3>
+                                    <div style="display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 15px;">
+                                        <a href="/admin/lotes-crud" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🌱 Registrar Lote</a>
+                                        <a href="/admin/compradores-b2b" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">📑 Crear Contrato B2B</a>
+                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🏅 Emitir Certificado</a>
+                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">📊 Generar Reporte</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Recent Lots Table -->
+                            <div class="card">
+                                <h3 style="color: #1B4D3E; margin-top:0;">📦 Lotes Recientes</h3>
+                                <table>
+                                    <tr><th>Folio</th><th>Tipo</th><th>Productor</th><th>Cantidad</th><th>Estado</th></tr>
+                                    <tr><td><b>EXP-001</b></td><td>Caturra Lavado</td><td>El Mirador</td><td>1,200 kg</td><td><span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;">Auténtico ✓</span></td></tr>
+                                    <tr><td><b>EXP-002</b></td><td>Bourbon Natural</td><td>La Esperanza</td><td>950 kg</td><td><span style="background: #FEF3C7; color: #92400E; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;">En proceso</span></td></tr>
+                                    <tr><td><b>EXP-003</b></td><td>Typica Lavado</td><td>Santa Rita</td><td>1,500 kg</td><td><span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;">Auténtico ✓</span></td></tr>
+                                </table>
                             </div>
 
                             <div class="modules-box">
