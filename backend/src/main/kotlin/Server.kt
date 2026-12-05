@@ -543,7 +543,6 @@ fun main() {
                                         <a href="/forgot-password" class="forgot-link">¿Olvidaste tu contraseña? Recuperar acceso</a>
                                         
                                         <button type="submit" class="btn-login">Iniciar Sesión</button>
-                                        <a href="/verificar/MACRO-2026" class="btn-qr" target="_blank">Verificar Código QR Público</a>
                                     </form>
 
                                     <div class="divider" style="margin: 20px 0; color: #94A3B8; font-size: 12px; display: flex; align-items: center; text-align: center;"><span style="flex:1; border-bottom:1px solid #E2E8F0;"></span><span style="padding:0 10px;">o continuar con</span><span style="flex:1; border-bottom:1px solid #E2E8F0;"></span></div>
