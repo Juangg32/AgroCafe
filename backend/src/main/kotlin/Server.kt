@@ -559,6 +559,7 @@ fun main() {
                                     </div>
                                     <div id="userDropdown" style="display: none; position: absolute; right: 0; top: 50px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 220px; border: 1px solid #E2E8F0; z-index: 1000; overflow: hidden;">
                                         <a href="#" onclick="toggleDarkMode(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌙 Alternar Modo Oscuro</a>
+                                        <a href="#" onclick="toggleLanguage(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌍 Idioma: <span id="langLabel">Español (ES)</span></a>
                                         <a href="#" onclick="alert('Preferencias de Finca Ofelia: Tulancingo, Hgo. - Variedades: Caturra, Typica, Bourbon.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">⚙️ Preferencias de Finca</a>
                                         <a href="#" onclick="alert('Seguridad: Sesión activa con autenticación segura en MySQL.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🔒 Seguridad</a>
                                         <a href="/logout" style="display: block; padding: 12px 16px; color: #DC2626; text-decoration: none; font-size: 13px; font-weight: bold;">🚪 Cerrar Sesión</a>
@@ -595,6 +596,16 @@ fun main() {
                             document.addEventListener("DOMContentLoaded", function() {
                                 document.body.classList.add('dark-mode');
                             });
+                        }
+                        function toggleLanguage() {
+                            const lbl = document.getElementById('langLabel');
+                            if (lbl.innerText.includes('ES')) {
+                                lbl.innerText = 'English (EN)';
+                                alert('Language switched to English (Export Mode Active).');
+                            } else {
+                                lbl.innerText = 'Español (ES)';
+                                alert('Idioma cambiado a Español.');
+                            }
                         }
                     </script>
                 </body>
