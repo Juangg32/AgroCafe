@@ -2111,107 +2111,73 @@ fun main() {
 
             // --- NUEVOS MÓDULOS WEB COMPLETOS (RN-W-01 A RN-W-13) ---
             get("/admin/solicitudes") {
-                val html = """
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>AgroCafé - Solicitudes de Compradores (RN-W-08)</title>
-                        <style>
-                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
-                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin-top: 0; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-                            th { background: #1B4D3E; color: white; }
-                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <a href="/" class="back">← Volver al Panel Principal</a>
-                            <h1>🛒 Gestión de Solicitudes de Compradores (RN-W-08)</h1>
-                            <p>Revisión, aprobación y cotización de solicitudes de compra enviadas por compradores externos.</p>
-                            
-                            <h3>Solicitudes Registradas (${solicitudesCompraStore.size})</h3>
-                            <table>
-                                <tr><th>ID</th><th>Comprador</th><th>Macro-lote</th><th>Kilogramos</th><th>Estado</th></tr>
-                                ${solicitudesCompraStore.joinToString("") { "<tr><td>${it.id}</td><td>${it.compradorUsername}</td><td>${it.macroLoteId}</td><td>${it.kilogramos} Kg</td><td><span style='color: #D97706; font-weight: bold;'>${it.estado}</span></td></tr>" }}
-                            </table>
-                        </div>
-                    </body>
-                    </html>
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <div style="margin-bottom: 25px;">
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🛒 Gestión de Solicitudes de Compradores</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Revisión, aprobación y cotización de solicitudes de compra enviadas por compradores externos.</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #2C1E16;">Solicitudes Registradas (${solicitudesCompraStore.size})</h3>
+                        <table>
+                            <tr><th>ID</th><th>Comprador</th><th>Macro-lote</th><th>Kilogramos</th><th>Estado</th></tr>
+                            ${solicitudesCompraStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.compradorUsername}</td><td>${it.macroLoteId}</td><td>${it.kilogramos} kg</td><td><span style='color: #D97706; font-weight: bold;'>${it.estado}</span></td></tr>" }}
+                        </table>
+                    </div>
                 """.trimIndent()
-                call.respondText(html, ContentType.Text.Html)
+                call.respondText(renderWebPage("Solicitudes", "/admin/solicitudes", session.name, content), ContentType.Text.Html)
             }
 
             get("/admin/financiero") {
-                val html = """
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>AgroCafé - Prorrateo & Precios Éticos (RN-W-06 & RN-W-07)</title>
-                        <style>
-                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
-                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin-top: 0; }
-                            .card { background: #F0FDF4; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid #BBF7D0; }
-                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <a href="/" class="back">← Volver al Panel Principal</a>
-                            <h1>💰 Prorrateo de Ganancias & Motor de Precio Ético</h1>
-                            <p>Cálculo transparente de ingresos por productor y costos con margen comercial digno.</p>
-                            <div class="card">
-                                <h3 style="color: #1B4D3E; margin-top:0;">Simulador de Precio Ético por Kg</h3>
-                                <p><b>Costo Operativo Total:</b> ${'$'}3,500.00 MXN</p>
-                                <p><b>Ingreso Digno Familiar Considerado:</b> ${'$'}4,200.00 MXN</p>
-                                <p><b>Margen Comercial (15%):</b> Incluido</p>
-                                <p style="font-size: 18px; color: #2D7D46; font-weight: bold;">Precio Mínimo Recomendado: ${'$'}74.50 MXN / Kg</p>
-                            </div>
-                        </div>
-                    </body>
-                    </html>
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <div style="margin-bottom: 25px;">
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Prorrateo de Ganancias & Motor de Precio Ético</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Cálculo transparente de ingresos por productor y costos con margen comercial digno.</p>
+                    </div>
+                    
+                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                        <h3 style="color: #1B4D3E; margin-top:0;">Simulador de Precio Ético por Kg</h3>
+                        <p style="font-size: 14px; color: #166534; line-height: 1.6;"><b>Costo Operativo Total:</b> $3,500.00 MXN<br>
+                        <b>Ingreso Digno Familiar Considerado:</b> $4,200.00 MXN<br>
+                        <b>Margen Comercial (15%):</b> Incluido</p>
+                        <hr style="border:0; border-top: 1px solid #BBF7D0; margin: 15px 0;">
+                        <p style="font-size: 20px; color: #1B4D3E; font-weight: bold;">Precio Mínimo Recomendado: $74.50 MXN / Kg</p>
+                    </div>
                 """.trimIndent()
-                call.respondText(html, ContentType.Text.Html)
+                call.respondText(renderWebPage("Prorrateo y Precios", "/admin/financiero", session.name, content), ContentType.Text.Html)
             }
 
             get("/admin/ventas") {
-                val html = """
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>AgroCafé - Ventas & Certificados (RN-W-09 & RN-W-10)</title>
-                        <style>
-                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
-                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin-top: 0; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-                            th { background: #1B4D3E; color: white; }
-                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <a href="/" class="back">← Volver al Panel Principal</a>
-                            <h1>📄 Registro de Ventas y Fichas Técnicas (RN-W-09 & RN-W-10)</h1>
-                            <p>Control comercial de ventas concretadas y certificados de trazabilidad con QR.</p>
-                            
-                            <h3>Ventas Registradas (${ventasStore.size})</h3>
-                            <table>
-                                <tr><th>ID Venta</th><th>Macro-lote</th><th>Comprador</th><th>Kg Vendidos</th><th>Importe Total</th></tr>
-                                ${ventasStore.joinToString("") { "<tr><td>${it.id}</td><td>${it.macroLoteId}</td><td>${it.compradorUsername}</td><td>${it.kgVendidos} Kg</td><td><b>$${it.importeTotal} MXN</b></td></tr>" }}
-                            </table>
-                        </div>
-                    </body>
-                    </html>
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <div style="margin-bottom: 25px;">
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">📄 Registro de Ventas y Fichas Técnicas</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Control comercial de ventas concretadas y certificados de trazabilidad con QR.</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #2C1E16;">Ventas Registradas (${ventasStore.size})</h3>
+                        <table>
+                            <tr><th>ID Venta</th><th>Macro-lote</th><th>Comprador</th><th>Kg Vendidos</th><th>Importe Total</th></tr>
+                            ${ventasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.macroLoteId}</td><td>${it.compradorUsername}</td><td>${it.kgVendidos} kg</td><td><b>\$${it.importeTotal} MXN</b></td></tr>" }}
+                        </table>
+                    </div>
                 """.trimIndent()
-                call.respondText(html, ContentType.Text.Html)
+                call.respondText(renderWebPage("Registro de Ventas", "/admin/ventas", session.name, content), ContentType.Text.Html)
             }
 
             get("/admin/reportes") {
@@ -2273,74 +2239,50 @@ fun main() {
 
             // --- SUB-MÓDULO 1: GESTIÓN DE USUARIOS Y ROLES (RN-W-01) ---
             get("/admin/usuarios") {
-                val html = """
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>AgroCafé - Gestión de Usuarios y Roles (RN-W-01)</title>
-                        <style>
-                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
-                            .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin-top: 0; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-                            th { background: #1B4D3E; color: white; }
-                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <a href="/" class="back">← Volver al Panel Principal</a>
-                            <h1>👤 Gestión de Usuarios y Asignación de Roles (RN-W-01)</h1>
-                            <p>Control de cuentas para Administradores y Compradores con validación de seguridad.</p>
-                            
-                            <h3>Usuarios del Sistema (${users.size})</h3>
-                            <table>
-                                <tr><th>Nombre</th><th>Correo</th><th>Rol Asignado</th><th>Estado</th></tr>
-                                ${users.joinToString("") { "<tr><td><b>${it.fullName}</b></td><td>${it.email}</td><td><span style='background: #E2E8F0; padding: 4px 8px; border-radius: 6px;'>${it.role}</span></td><td><span style='color: #2D7D46; font-weight: bold;'>Activo</span></td></tr>" }}
-                            </table>
-                        </div>
-                    </body>
-                    </html>
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <div style="margin-bottom: 25px;">
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">👤 Gestión de Usuarios y Asignación de Roles</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Control de cuentas para Administradores y Compradores con validación de seguridad.</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #2C1E16;">Usuarios del Sistema (${users.size})</h3>
+                        <table>
+                            <tr><th>Nombre</th><th>Correo</th><th>Rol Asignado</th><th>Estado</th></tr>
+                            ${users.joinToString("") { "<tr><td><b>${it.fullName}</b></td><td>${it.email}</td><td><span style='background: #E2E8F0; padding: 4px 8px; border-radius: 6px;'>${it.role}</span></td><td><span style='color: #2D7D46; font-weight: bold;'>Activo</span></td></tr>" }}
+                        </table>
+                    </div>
                 """.trimIndent()
-                call.respondText(html, ContentType.Text.Html)
+                call.respondText(renderWebPage("Usuarios y Roles", "/admin/usuarios", session.name, content), ContentType.Text.Html)
             }
 
             // --- SUB-MÓDULO 3: FILTROS AVANZADOS DE MICRO-LOTES (RN-W-04) ---
             get("/admin/microlotes-filtro") {
-                val html = """
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>AgroCafé - Filtros de Micro-lotes (RN-W-04)</title>
-                        <style>
-                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
-                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin-top: 0; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-                            th { background: #1B4D3E; color: white; }
-                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <a href="/" class="back">← Volver al Panel Principal</a>
-                            <h1>📦 Consulta y Filtros Avanzados de Micro-lotes (RN-W-04)</h1>
-                            <p>Filtros por productor, variedad, humedad y altitud con validación de códigos QR.</p>
-                            
-                            <h3>Micro-lotes Registrados (${microlotesStore.size})</h3>
-                            <table>
-                                <tr><th>Código QR</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Estado</th></tr>
-                                ${microlotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} Kg</td><td>${it.estado}</td></tr>" }}
-                            </table>
-                        </div>
-                    </body>
-                    </html>
+                val session = call.sessions.get<AgroUserSession>()
+                if (session == null) {
+                    call.respondRedirect("/login")
+                    return@get
+                }
+                val content = """
+                    <div style="margin-bottom: 25px;">
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🔍 Consulta y Filtros Avanzados de Micro-lotes</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Filtros por productor, variedad, humedad y altitud con validación de códigos QR.</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #2C1E16;">Micro-lotes Registrados (${microlotesStore.size})</h3>
+                        <table>
+                            <tr><th>Código QR</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Estado</th></tr>
+                            ${microlotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} kg</td><td>${it.estado}</td></tr>" }}
+                        </table>
+                    </div>
                 """.trimIndent()
-                call.respondText(html, ContentType.Text.Html)
+                call.respondText(renderWebPage("Micro-lotes", "/admin/microlotes-filtro", session.name, content), ContentType.Text.Html)
             }
 
             // --- REQUISITO 2: AUTENTICACIÓN GOOGLE OAUTH 2.0 (DIRECTA Y ROBUSTA) ---
