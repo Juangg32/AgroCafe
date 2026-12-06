@@ -559,7 +559,6 @@ fun main() {
                                     </div>
                                     <div id="userDropdown" style="display: none; position: absolute; right: 0; top: 50px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 220px; border: 1px solid #E2E8F0; z-index: 1000; overflow: hidden;">
                                         <a href="#" onclick="toggleDarkMode(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌙 Alternar Modo Oscuro</a>
-                                        <a href="#" onclick="toggleLanguage(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌍 Idioma: <span id="langLabel">Español (ES)</span></a>
                                         <a href="#" onclick="alert('Preferencias de Finca Ofelia: Tulancingo, Hgo. - Variedades: Caturra, Typica, Bourbon.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">⚙️ Preferencias de Finca</a>
                                         <a href="#" onclick="alert('Seguridad: Sesión activa con autenticación segura en MySQL.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🔒 Seguridad</a>
                                         <a href="/logout" style="display: block; padding: 12px 16px; color: #DC2626; text-decoration: none; font-size: 13px; font-weight: bold;">🚪 Cerrar Sesión</a>
@@ -968,8 +967,8 @@ fun main() {
                                     <h1 style="margin: 0; color: #1B4D3E; font-size: 26px;">Panel de Control</h1>
                                     <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Bienvenido, <b>${session.name}</b>. Aquí tienes un resumen general de la operación.</p>
                                 </div>
-                                <div style="background: white; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #1B4D3E; border: 1px solid #E2E8F0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
-                                    📅 27 de Noviembre de 2026
+                                <div id="current-date" style="background: white; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #2C1E16; border: 1px solid #E2E8F0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
+                                    📅 Cargando fecha...
                                 </div>
                             </div>
 
@@ -1065,6 +1064,9 @@ fun main() {
                                     .then(res => res.json())
                                     .then(data => renderWeather(data));
                             }
+                            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                            const today = new Date();
+                            document.getElementById('current-date').innerText = '📅 ' + today.toLocaleDateString('es-ES', options);
                         </script>
                 """.trimIndent()
                 call.respondText(renderWebPage("Panel de Control", "/", session.name, content), ContentType.Text.Html)
