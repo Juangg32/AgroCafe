@@ -78,17 +78,8 @@ data class SolicitudCotizacionB2B(
     val guiaRastreoro: String
 )
 
-private val compradoresB2BStore = CopyOnWriteArrayList<CompradorB2B>(
-    listOf(
-        CompradorB2B("COMP-1", "Café Global Imports S.A.", "México", "CGI860220K89", 5000.0, "Importador", "compras@cafeglobal.com", "+52 775 123 4567")
-    )
-)
-
-private val solicitudesB2BStore = CopyOnWriteArrayList<SolicitudCotizacionB2B>(
-    listOf(
-        SolicitudCotizacionB2B("COT-101", "Café Global Imports S.A.", "MACRO-2026", 2000.0, "FOB (en origen)", 370000.0, "En Tránsito", "LG-784522963")
-    )
-)
+private val compradoresB2BStore = CopyOnWriteArrayList<CompradorB2B>()
+private val solicitudesB2BStore = CopyOnWriteArrayList<SolicitudCotizacionB2B>()
 
 @Serializable
 data class LoginResponse(
@@ -182,21 +173,14 @@ data class Venta(
     val fecha: String
 )
 
-private val comunidadesStore = CopyOnWriteArrayList<Comunidad>(
-    listOf(Comunidad("C-1", "Comunidad Alta Vista", "Zona Norte"))
-)
+private val comunidadesStore = CopyOnWriteArrayList<Comunidad>()
 private val macroLotesStore = CopyOnWriteArrayList<MacroLote>()
 private val solicitudesCompraStore = CopyOnWriteArrayList<SolicitudCompra>()
 private val ventasStore = CopyOnWriteArrayList<Venta>()
-
 private val parcelasStore = CopyOnWriteArrayList<Parcela>()
 private val cosechasStore = CopyOnWriteArrayList<CosechaRequest>()
 private val microlotesStore = CopyOnWriteArrayList<MicroLote>()
-private val alertasStore = CopyOnWriteArrayList<AlertaClimatica>(
-    listOf(
-        AlertaClimatica("1", "Alerta de Lluvia Próxima", "Se pronostica lluvia en la comunidad durante las próximas horas. Protege el café en secado.", "Climatica", "2026-06-06 08:00")
-    )
-)
+private val alertasStore = CopyOnWriteArrayList<AlertaClimatica>()
 
 private val jsonFormat = Json {
     prettyPrint = true
