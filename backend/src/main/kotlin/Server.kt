@@ -462,7 +462,6 @@ fun main() {
                 "/admin/historial-compras" to "📄 Historial y Facturas",
                 "/admin/reportes" to "📊 Reportes & Alertas",
                 "/admin/usuarios" to "👤 Usuarios y Roles",
-                "/admin/ajustes" to "⚙️ Configuración",
                 "/verificar/MACRO-2026" to "🔍 Portal QR"
             )
 
@@ -482,7 +481,7 @@ fun main() {
                     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                     <style>
                         * { box-sizing: border-box; }
-                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; display: flex; min-height: 100vh; }
+                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; display: flex; min-height: 100vh; transition: background 0.3s, color 0.3s; }
                         
                         /* Sidebar */
                         .sidebar { width: 260px; background: #2C1E16; color: white; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 16px; position: fixed; height: 100vh; top: 0; left: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.15); z-index: 100; overflow-y: auto; }
@@ -502,18 +501,18 @@ fun main() {
                         
                         /* Cards & Grid */
                         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
-                        .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.05); border: 1px solid rgba(198,124,78,0.1); margin-bottom: 25px; }
+                        .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.05); border: 1px solid rgba(198,124,78,0.1); margin-bottom: 25px; transition: background 0.3s; }
                         .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.8px; }
                         .card p { margin: 0; font-size: 26px; font-weight: bold; color: #1B4D3E; }
                         
                         table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
                         th, td { padding: 14px 18px; border-bottom: 1px solid #E2E8F0; text-align: left; font-size: 14px; }
-                        th { background: #1B4D3E; color: white; font-weight: 600; }
+                        th { background: #3E2723; color: white; font-weight: 600; }
                         tr:hover { background-color: #F8FAFC; }
                         
                         input, select { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; }
-                        .btn { background: #2D7D46; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s; }
-                        .btn:hover { background: #1B4D3E; }
+                        .btn { background: #C67C4E; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s; }
+                        .btn:hover { background: #3E2723; }
                         .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
                         .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; }
 
@@ -553,9 +552,17 @@ fun main() {
                             </div>
                             <div style="display: flex; align-items: center; gap: 20px;">
                                 <span style="font-size: 18px; cursor: pointer;" title="Notificaciones">🔔</span>
-                                <div style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; color: #1B4D3E;">
-                                    <span>👤 <b>$sessionName</b></span>
-                                    <a href="/logout" class="btn-logout">Cerrar Sesión</a>
+                                <div style="position: relative;">
+                                    <div onclick="toggleUserDropdown()" style="display: flex; align-items: center; gap: 10px; background: #F1F5F9; padding: 8px 16px; border-radius: 14px; cursor: pointer; border: 1px solid #E2E8F0;">
+                                        <span>👤 <b>$sessionName</b> ▾</span>
+                                        <span class="badge">Admin</span>
+                                    </div>
+                                    <div id="userDropdown" style="display: none; position: absolute; right: 0; top: 50px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 220px; border: 1px solid #E2E8F0; z-index: 1000; overflow: hidden;">
+                                        <a href="#" onclick="toggleDarkMode(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌙 Alternar Modo Oscuro</a>
+                                        <a href="#" onclick="alert('Preferencias de Finca Ofelia: Tulancingo, Hgo. - Variedades: Caturra, Typica, Bourbon.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">⚙️ Preferencias de Finca</a>
+                                        <a href="#" onclick="alert('Seguridad: Sesión activa con autenticación segura en MySQL.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🔒 Seguridad</a>
+                                        <a href="/logout" style="display: block; padding: 12px 16px; color: #DC2626; text-decoration: none; font-size: 13px; font-weight: bold;">🚪 Cerrar Sesión</a>
+                                    </div>
                                 </div>
                             </div>
                         </header>
@@ -563,6 +570,38 @@ fun main() {
                             $contentHtml
                         </div>
                     </div>
+
+                    <script>
+                        function toggleUserDropdown() {
+                            const dd = document.getElementById('userDropdown');
+                            dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+                        }
+                        window.onclick = function(event) {
+                            if (!event.target.closest('#userDropdown') && !event.target.closest('[onclick="toggleUserDropdown()"]')) {
+                                const dd = document.getElementById('userDropdown');
+                                if (dd) dd.style.display = 'none';
+                            }
+                        }
+                        function toggleDarkMode() {
+                            const body = document.body;
+                            const currentBg = window.getComputedStyle(body).backgroundColor;
+                            if (currentBg === 'rgb(18, 18, 18)' || body.style.background === 'rgb(18, 18, 18)') {
+                                body.style.background = '#F9F6F0';
+                                body.style.color = '#2C1E16';
+                                localStorage.setItem('agro_theme', 'light');
+                            } else {
+                                body.style.background = '#121212';
+                                body.style.color = '#E2E8F0';
+                                localStorage.setItem('agro_theme', 'dark');
+                            }
+                        }
+                        if (localStorage.getItem('agro_theme') === 'dark') {
+                            document.addEventListener("DOMContentLoaded", function() {
+                                document.body.style.background = '#121212';
+                                document.body.style.color = '#E2E8F0';
+                            });
+                        }
+                    </script>
                 </body>
                 </html>
             """.trimIndent()
