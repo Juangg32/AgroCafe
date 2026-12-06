@@ -516,6 +516,24 @@ fun main() {
                         .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
                         .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; }
 
+                        /* Dark Mode Styles */
+                        body.dark-mode { background: #121212 !important; color: #E2E8F0 !important; }
+                        body.dark-mode .sidebar { background: #1A120B !important; border-right: 1px solid #33221B !important; }
+                        body.dark-mode header { background: #1A120B !important; border-bottom: 1px solid #33221B !important; color: #E2E8F0 !important; }
+                        body.dark-mode header input { background: #2A211C !important; color: #E2E8F0 !important; border-color: #44332B !important; }
+                        body.dark-mode header div[onclick="toggleUserDropdown()"] { background: #2A211C !important; border-color: #44332B !important; color: #E2E8F0 !important; }
+                        body.dark-mode .card { background: #1E1A17 !important; color: #E2E8F0 !important; border-color: rgba(198,124,78,0.2) !important; box-shadow: 0 10px 30px rgba(0,0,0,0.6) !important; }
+                        body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4 { color: #F5EBE6 !important; }
+                        body.dark-mode p, body.dark-mode label, body.dark-mode span { color: #D1D5DB !important; }
+                        body.dark-mode input, body.dark-mode select, body.dark-mode textarea { background: #2A211C !important; color: #FFFFFF !important; border-color: #44332B !important; }
+                        body.dark-mode table { background: #1E1A17 !important; color: #E2E8F0 !important; }
+                        body.dark-mode th { background: #3E2723 !important; color: #F9F6F0 !important; }
+                        body.dark-mode td { border-bottom-color: #33221B !important; color: #E2E8F0 !important; }
+                        body.dark-mode tr:hover { background-color: #2A211C !important; }
+                        body.dark-mode #userDropdown { background: #1E1A17 !important; border-color: #44332B !important; color: #E2E8F0 !important; }
+                        body.dark-mode #userDropdown a { color: #E2E8F0 !important; border-bottom-color: #2A211C !important; }
+                        body.dark-mode #userDropdown a:hover { background: #2A211C !important; }
+
                         @media (max-width: 1024px) {
                             .sidebar { width: 220px; }
                             .main-wrapper { margin-left: 220px; }
