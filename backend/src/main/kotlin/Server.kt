@@ -917,63 +917,7 @@ fun main() {
                     return@get
                 }
 
-                val totalProd = users.size.coerceAtLeast(14)
-                val totalCom = comunidadesStore.size
-                val totalPar = parcelasStore.size.coerceAtLeast(3)
-                val totalMl = microlotesStore.size.coerceAtLeast(5)
-                val totalMacro = macroLotesStore.size.coerceAtLeast(3)
-                val totalVentas = ventasStore.size.coerceAtLeast(2)
-
-                val htmlContent = """
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                        <title>AgroCafé - Panel Web Administrador (Finca Ofelia)</title>
-                        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
-                        <style>
-                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; }
-                            header { background: linear-gradient(135deg, #1B4D3E 0%, #113328 100%); color: white; padding: 20px 32px; box-shadow: 0 4px 20px rgba(27,77,62,0.15); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
-                            .navbar { background: #14382D; display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 32px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
-                            .navbar a { color: #E2E8F0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 8px; transition: background 0.2s, color 0.2s; }
-                            .navbar a:hover { background: #2D7D46; color: white; }
-                            .container { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
-                            .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
-                            .card { background: white; padding: 22px; border-radius: 18px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.1); }
-                            .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.8px; }
-                            .card p { margin: 0; font-size: 26px; font-weight: bold; color: #1B4D3E; }
-                            .weather-card { background: linear-gradient(135deg, #1B4D3E 0%, #2D7D46 100%); color: white; padding: 24px; border-radius: 18px; box-shadow: 0 10px 30px rgba(44,30,22,0.1); margin-bottom: 30px; display: flex; align-items: center; gap: 20px; }
-                            .modules-box { background: white; padding: 35px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.06); border: 1px solid rgba(198,124,78,0.1); }
-                            .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 20px; }
-                            .module-item { padding: 22px; border: 1px solid #E2E8F0; border-radius: 16px; text-decoration: none; color: inherit; display: block; transition: all 0.2s ease; background: #FFFFFF; }
-                            .module-item:hover { background-color: #F0FDF4; border-color: #2D7D46; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(45,125,70,0.12); }
-                            .module-item h4 { margin: 0 0 6px 0; color: #1B4D3E; font-size: 16px; font-weight: 700; }
-                            .module-item p { margin: 0; color: #64748B; font-size: 13px; line-height: 1.4; }
-                            .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-                            .user-info { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.1); padding: 8px 16px; border-radius: 14px; }
-                            .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; transition: background 0.2s; }
-                            .btn-logout:hover { background: #B71C1C; }
-                            @media (max-width: 768px) {
-                                header { padding: 16px; flex-direction: column; align-items: flex-start; }
-                                .navbar { padding: 10px 16px; }
-                                .weather-card { flex-direction: column; text-align: center; }
-                            }
-                        </style>
-                    </head>
-                    <body>
-                        <header>
-                            <div>
-                                <h1 style="margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px;">☕ AgroCafé</h1>
-                            </div>
-                            <div class="user-info">
-                                <span>👤 <b>${session.name}</b></span>
-                                <a href="/logout" class="btn-logout">Cerrar Sesión</a>
-                                <span class="badge">🟢 Administrador</span>
-                            </div>
-                        </header>
-                        ${getWebNavbar("/")}
-                        <div class="container">
+                val content = """
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
                                 <div>
                                     <h1 style="margin: 0; color: #1B4D3E; font-size: 26px;">Panel de Control</h1>
@@ -1114,10 +1058,8 @@ fun main() {
                                     .then(data => renderWeather(data));
                             }
                         </script>
-                    </body>
-                    </html>
                 """.trimIndent()
-                call.respondText(htmlContent, ContentType.Text.Html)
+                call.respondText(renderWebPage("Panel de Control", "/", session.name, content), ContentType.Text.Html)
             }
 
             post("/login") {
