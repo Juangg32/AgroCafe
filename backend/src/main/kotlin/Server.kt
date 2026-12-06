@@ -313,7 +313,8 @@ object DatabaseManager {
     fun initTables() {
         try {
             getConnection()?.use { conn ->
-                conn.createStatement().execute("""
+                val stmt = conn.createStatement()
+                stmt.execute("""
                     CREATE TABLE IF NOT EXISTS usuarios (
                         email VARCHAR(255) PRIMARY KEY,
                         username VARCHAR(255),
@@ -322,7 +323,59 @@ object DatabaseManager {
                         fullName VARCHAR(255)
                     )
                 """)
-                println("Base de datos MySQL conectada e inicializada correctamente.")
+                stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS cosechas (
+                        id VARCHAR(255) PRIMARY KEY,
+                        parcelaId VARCHAR(255),
+                        productorUsername VARCHAR(255),
+                        recolectorUsername VARCHAR(255),
+                        comunidad VARCHAR(255),
+                        variedad VARCHAR(255),
+                        kilogramos DOUBLE,
+                        humedad DOUBLE,
+                        altitud DOUBLE,
+                        fechaCorte VARCHAR(255),
+                        observaciones TEXT
+                    )
+                """)
+                stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS microlotes (
+                        id VARCHAR(255) PRIMARY KEY,
+                        codigo VARCHAR(255),
+                        productorUsername VARCHAR(255),
+                        parcelaId VARCHAR(255),
+                        variedad VARCHAR(255),
+                        kilogramos DOUBLE,
+                        estado VARCHAR(100),
+                        fechaRegistro VARCHAR(255)
+                    )
+                """)
+                stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS macrolotes (
+                        id VARCHAR(255) PRIMARY KEY,
+                        codigo VARCHAR(255),
+                        variedad VARCHAR(255),
+                        kilogramosTotales DOUBLE,
+                        estado VARCHAR(100)
+                    )
+                """)
+                stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS comunidades (
+                        id VARCHAR(255) PRIMARY KEY,
+                        nombre VARCHAR(255),
+                        region VARCHAR(255)
+                    )
+                """)
+                stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS ventas (
+                        id VARCHAR(255) PRIMARY KEY,
+                        macroLoteId VARCHAR(255),
+                        comprador VARCHAR(255),
+                        precioTotal DOUBLE,
+                        fecha VARCHAR(255)
+                    )
+                """)
+                println("Todas las tablas MySQL (usuarios, cosechas, microlotes, macrolotes, comunidades, ventas) inicializadas correctamente.")
             }
         } catch (e: Exception) {
             println("Aviso al inicializar tablas MySQL: ${e.message}")
