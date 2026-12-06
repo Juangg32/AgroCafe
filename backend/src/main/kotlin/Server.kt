@@ -320,18 +320,18 @@ fun main() {
             val menuItems = listOf(
                 "/" to "🏠 Panel de Control",
                 "/admin/lotes-crud" to "🌱 Lotes de Cosecha",
-                "/admin/usuarios" to "👤 Usuarios y Roles",
                 "/admin/comunidades" to "🏡 Comunidades",
-                "/admin/macrolotes" to "📦 Consolidación Lotes",
+                "/admin/macrolotes" to "📦 Macro-lotes",
                 "/admin/microlotes-filtro" to "🔍 Micro-lotes",
                 "/admin/financiero" to "💰 Prorrateo & Precios",
                 "/admin/compradores-b2b" to "🤝 Compradores B2B",
                 "/admin/catalogo-b2b" to "☕ Catálogo & Taza",
                 "/admin/solicitud-b2b" to "🛒 Cotización B2B",
                 "/admin/seguimiento-pedidos" to "🚚 Pedidos B2B",
-                "/admin/historial-compras" to "📄 Historial y Facturas",
                 "/admin/ventas" to "📄 Registro de Ventas",
+                "/admin/historial-compras" to "📄 Historial y Facturas",
                 "/admin/reportes" to "📊 Reportes & Alertas",
+                "/admin/usuarios" to "👤 Usuarios y Roles",
                 "/admin/ajustes" to "⚙️ Configuración",
                 "/verificar/MACRO-2026" to "🔍 Portal QR"
             )
