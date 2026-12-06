@@ -433,19 +433,11 @@ fun main() {
         fun renderWebPage(title: String, activeRoute: String, sessionName: String, contentHtml: String): String {
             val menuItems = listOf(
                 "/" to "🏠 Panel de Control",
-                "/admin/lotes-crud" to "🌱 Lotes de Cosecha",
-                "/admin/comunidades" to "🏡 Comunidades",
-                "/admin/macrolotes" to "📦 Macro-lotes",
-                "/admin/microlotes-filtro" to "🔍 Micro-lotes",
-                "/admin/financiero" to "💰 Prorrateo & Precios",
-                "/admin/compradores-b2b" to "🤝 Compradores B2B",
-                "/admin/catalogo-b2b" to "☕ Catálogo & Taza",
-                "/admin/solicitud-b2b" to "🛒 Cotización B2B",
-                "/admin/seguimiento-pedidos" to "🚚 Pedidos B2B",
-                "/admin/ventas" to "📄 Registro de Ventas",
-                "/admin/historial-compras" to "📄 Historial y Facturas",
-                "/admin/reportes" to "📊 Reportes & Alertas",
-                "/admin/usuarios" to "👤 Usuarios y Roles",
+                "/admin/lotes-crud" to "🌱 Gestión Agrícola",
+                "/admin/catalogo-b2b" to "☕ Mercado B2B",
+                "/admin/ventas" to "💰 Finanzas y Ventas",
+                "/admin/reportes" to "📊 Reportes y Alertas",
+                "/admin/usuarios" to "👤 Administración",
                 "/verificar/MACRO-2026" to "🔍 Portal QR"
             )
 
