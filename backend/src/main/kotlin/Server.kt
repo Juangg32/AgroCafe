@@ -217,41 +217,80 @@ private fun resolveUsersFile(): File? {
 }
 
 private fun loadUsers(): CopyOnWriteArrayList<User> {
+    val list = mutableListOf<User>()
+    try {
+        DatabaseManager.getConnection()?.use { conn ->
+            val stmt = conn.createStatement()
+            val rs = stmt.executeQuery("SELECT email, username, password, role, fullName FROM usuarios")
+            while (rs.next()) {
+                list.add(
+                    User(
+                        email = rs.getString("email"),
+                        username = rs.getString("username"),
+                        password = rs.getString("password"),
+                        role = rs.getString("role"),
+                        fullName = rs.getString("fullName")
+                    )
+                )
+            }
+            if (list.isNotEmpty()) {
+                println("Cargados ${list.size} usuarios desde MySQL de Railway.")
+                return CopyOnWriteArrayList(list)
+            }
+        }
+    } catch (e: Exception) {
+        println("Aviso al cargar usuarios desde MySQL: ${e.message}")
+    }
+
     try {
         val file = resolveUsersFile()
         if (file != null && file.exists()) {
             val content = file.readText()
-            val list = jsonFormat.decodeFromString<List<User>>(content)
-            println("Cargados ${list.size} usuarios desde ${file.absolutePath}")
-            return CopyOnWriteArrayList(list)
+            val jsonList = jsonFormat.decodeFromString<List<User>>(content)
+            println("Cargados ${jsonList.size} usuarios desde ${file.absolutePath}")
+            return CopyOnWriteArrayList(jsonList)
         }
+    } catch (_: Exception) {}
 
-        val stream = object {}.javaClass.getResourceAsStream("/users.json")
-        if (stream != null) {
-            val content = stream.bufferedReader().use { it.readText() }
-            val list = jsonFormat.decodeFromString<List<User>>(content)
-            println("Cargados ${list.size} usuarios desde resources (/users.json)")
-            return CopyOnWriteArrayList(list)
-        }
-    } catch (e: Exception) {
-        println("Error cargando usuarios: ${e.message}")
-    }
-
-    // Sin usuarios precargados; la lista inicia vacía para obligar al registro en servidor
-    return CopyOnWriteArrayList()
+    return CopyOnWriteArrayList(list)
 }
 
 private fun saveUsers(users: List<User>) {
+    try {
+        DatabaseManager.getConnection()?.use { conn ->
+            val pstmt = conn.prepareStatement("""
+                INSERT INTO usuarios (email, username, password, role, fullName) 
+                VALUES (?, ?, ?, ?, ?) 
+                ON DUPLICATE KEY UPDATE username=?, password=?, role=?, fullName=?
+            """)
+            for (u in users) {
+                val mail = u.email ?: u.username
+                pstmt.setString(1, mail)
+                pstmt.setString(2, u.username)
+                pstmt.setString(3, u.password)
+                pstmt.setString(4, u.role)
+                pstmt.setString(5, u.fullName ?: "")
+                
+                pstmt.setString(6, u.username)
+                pstmt.setString(7, u.password)
+                pstmt.setString(8, u.role)
+                pstmt.setString(9, u.fullName ?: "")
+                pstmt.addBatch()
+            }
+            pstmt.executeBatch()
+            println("Usuarios sincronizados exitosamente en MySQL de Railway.")
+        }
+    } catch (e: Exception) {
+        println("Aviso al guardar usuarios en MySQL: ${e.message}")
+    }
+
     try {
         val file = resolveUsersFile()
         if (file != null) {
             val jsonString = jsonFormat.encodeToString(users)
             file.writeText(jsonString)
-            println("Usuarios guardados exitosamente en ${file.absolutePath}")
         }
-    } catch (e: Exception) {
-        println("Aviso: No se pudo persistir users.json en disco (${e.message}), se mantendrá en memoria.")
-    }
+    } catch (_: Exception) {}
 }
 
 object DatabaseManager {
