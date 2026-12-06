@@ -254,7 +254,45 @@ private fun saveUsers(users: List<User>) {
     }
 }
 
+object DatabaseManager {
+    fun getConnection(): java.sql.Connection? {
+        return try {
+            val host = System.getenv("MYSQLHOST") ?: System.getenv("DB_HOST") ?: "localhost"
+            val port = System.getenv("MYSQLPORT") ?: System.getenv("DB_PORT") ?: "3306"
+            val db = System.getenv("MYSQLDATABASE") ?: System.getenv("DB_NAME") ?: "railway"
+            val user = System.getenv("MYSQLUSER") ?: System.getenv("DB_USER") ?: "root"
+            val pass = System.getenv("MYSQLPASSWORD") ?: System.getenv("DB_PASSWORD") ?: ""
+            
+            val jdbcUrl = "jdbc:mysql://$host:$port/$db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+            java.sql.DriverManager.getConnection(jdbcUrl, user, pass)
+        } catch (e: Exception) {
+            println("Aviso: Conexión MySQL no disponible (${e.message}), operando con almacenamiento local JSON/memoria.")
+            null
+        }
+    }
+
+    fun initTables() {
+        try {
+            getConnection()?.use { conn ->
+                conn.createStatement().execute("""
+                    CREATE TABLE IF NOT EXISTS usuarios (
+                        email VARCHAR(255) PRIMARY KEY,
+                        username VARCHAR(255),
+                        password VARCHAR(255),
+                        role VARCHAR(100),
+                        fullName VARCHAR(255)
+                    )
+                """)
+                println("Base de datos MySQL conectada e inicializada correctamente.")
+            }
+        } catch (e: Exception) {
+            println("Aviso al inicializar tablas MySQL: ${e.message}")
+        }
+    }
+}
+
 fun main() {
+    DatabaseManager.initTables()
     val users = loadUsers()
 
     val port = System.getenv("PORT")?.toInt() ?: 8081

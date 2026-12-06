@@ -27,6 +27,7 @@ dependencies {
     implementation("io.ktor:ktor-server-cors:2.3.12")
     implementation("io.ktor:ktor-server-resources-jvm:2.3.12")
     implementation("com.sun.mail:jakarta.mail:2.0.1")
+    implementation("com.mysql:mysql-connector-j:8.3.0")
 }
 
 application {
