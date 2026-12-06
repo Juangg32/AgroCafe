@@ -2003,16 +2003,44 @@ fun main() {
                     return@get
                 }
                 val content = """
-                    <h1>🚚 Solicitudes, Cotizaciones y Seguimiento Logístico B2B (Secciones 3.7 & 3.8)</h1>
-                    <p>Monitoreo en tiempo real de estatus de cotizaciones, cálculo de subtotales por Incoterms y guía de rastreo.</p>
-                    
-                    <h3>Pedidos y Cotizaciones Registradas (${solicitudesB2BStore.size})</h3>
-                    <table>
-                        <tr><th>Folio</th><th>Comprador</th><th>Macro-lote</th><th>Cantidad</th><th>Incoterm</th><th>Subtotal Referencial</th><th>Guía de Rastreo</th><th>Estatus</th></tr>
-                        ${solicitudesB2BStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.compradorRazonSocial}</td><td>${it.macroLoteCodigo}</td><td>${it.cantidadKg} kg</td><td>${it.incoterm}</td><td>\$${it.subtotalReferencial} MXN</td><td><code>${it.guiaRastreoro}</code></td><td><span style='color: #2D7D46; font-weight: bold;'>${it.estado}</span></td></tr>" }}
-                    </table>
+                    <div style="margin-bottom: 25px;">
+                        <h1 style="margin: 0; color: #1B4D3E; font-size: 26px;">Mis Solicitudes y Seguimiento de Pedidos</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Monitoreo en tiempo real del estatus de cotizaciones y rastreo logístico de pedidos confirmados.</p>
+                    </div>
+
+                    <!-- Navigation Tabs -->
+                    <div style="display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px;">
+                        <span style="background: #2D7D46; color: white; padding: 8px 18px; border-radius: 10px; font-weight: bold; font-size: 13px;">📋 Cotizaciones (COT-999)</span>
+                        <span style="background: #E2E8F0; color: #475569; padding: 8px 18px; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">🚚 Pedidos en Seguimiento (PED-999)</span>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="color: #1B4D3E; margin-top:0;">📋 Cotizaciones Registradas (${solicitudesB2BStore.size})</h3>
+                        <table>
+                            <tr><th>Folio COT</th><th>Comprador</th><th>Macro-lote</th><th>Cantidad</th><th>Incoterm</th><th>Subtotal Referencial</th><th>Estatus</th></tr>
+                            ${solicitudesB2BStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.compradorRazonSocial}</td><td>${it.macroLoteCodigo}</td><td>${it.cantidadKg} kg</td><td>${it.incoterm}</td><td>\$${it.subtotalReferencial} MXN</td><td><span style='background: #FEF3C7; color: #92400E; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;'>${it.estado}</span></td></tr>" }}
+                        </table>
+                    </div>
+
+                    <div class="card" style="margin-top: 25px;">
+                        <h3 style="color: #1B4D3E; margin-top:0;">🚚 Seguimiento Logístico de Pedidos (PED-999)</h3>
+                        <table>
+                            <tr><th>Folio PED</th><th>Comprador</th><th>Transportista</th><th>Guía de Rastreo</th><th>Progreso Logístico (4 Etapas)</th></tr>
+                            <tr>
+                                <td><b>PED-301</b></td>
+                                <td>Café Global Imports S.A.</td>
+                                <td>Logística Cafetalera S.A.</td>
+                                <td><code>LG-784522963</code></td>
+                                <td>
+                                    <div style="font-size: 12px; color: #166534; font-weight: bold;">
+                                        Pedido Confirmado ✓ → Preparación ✓ → <span style="color: #D97706;">En Tránsito (Actual)</span> → Entregado
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
                 """.trimIndent()
-                call.respondText(renderWebPage("Seguimiento de Pedidos B2B", "/admin/seguimiento-pedidos", session.name, content), ContentType.Text.Html)
+                call.respondText(renderWebPage("Seguimiento de Pedidos", "/admin/seguimiento-pedidos", session.name, content), ContentType.Text.Html)
             }
 
             // --- NUEVOS MÓDULOS WEB COMPLETOS (RN-W-01 A RN-W-13) ---
