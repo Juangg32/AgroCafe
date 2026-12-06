@@ -546,9 +546,12 @@ fun main() {
                     
                     <div class="main-wrapper">
                         <header class="top-header">
-                            <div style="display: flex; align-items: center; background: #F1F5F9; padding: 8px 16px; border-radius: 12px; width: 320px; gap: 10px; border: 1px solid #E2E8F0;">
-                                <span>🔍</span>
-                                <input type="text" placeholder="Buscar lote, contrato, productor..." style="border: none; background: none; outline: none; font-size: 13px; width: 100%; color: #2C1E16;" />
+                            <div style="position: relative; width: 320px;">
+                                <div style="display: flex; align-items: center; background: #F1F5F9; padding: 8px 16px; border-radius: 12px; gap: 10px; border: 1px solid #E2E8F0;">
+                                    <span>🔍</span>
+                                    <input type="text" placeholder="Buscar módulo (ej. Lote, Cosecha)..." oninput="handleGlobalSearch(this.value)" style="border: none; background: none; outline: none; font-size: 13px; width: 100%; color: #2C1E16;" />
+                                </div>
+                                <div id="searchResultsDropdown" style="display: none; position: absolute; left: 0; top: 48px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); width: 100%; border: 1px solid #E2E8F0; z-index: 2000; overflow: hidden;"></div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 20px;">
                                 <span style="font-size: 18px; cursor: pointer;" title="Notificaciones">🔔</span>
@@ -572,6 +575,48 @@ fun main() {
                     </div>
 
                     <script>
+                        const appModules = [
+                            { name: "Panel de Control", url: "/", icon: "🏠" },
+                            { name: "Lotes de Cosecha", url: "/admin/lotes-crud", icon: "🌱" },
+                            { name: "Comunidades y Parcelas", url: "/admin/comunidades", icon: "🏡" },
+                            { name: "Macro-lotes", url: "/admin/macrolotes", icon: "📦" },
+                            { name: "Micro-lotes", url: "/admin/microlotes-filtro", icon: "🔍" },
+                            { name: "Prorrateo & Precios", url: "/admin/financiero", icon: "💰" },
+                            { name: "Compradores B2B", url: "/admin/compradores-b2b", icon: "🤝" },
+                            { name: "Catálogo & Taza", url: "/admin/catalogo-b2b", icon: "☕" },
+                            { name: "Cotización B2B", url: "/admin/solicitud-b2b", icon: "🛒" },
+                            { name: "Pedidos B2B", url: "/admin/seguimiento-pedidos", icon: "🚚" },
+                            { name: "Registro de Ventas", url: "/admin/ventas", icon: "📄" },
+                            { name: "Historial y Documentos", url: "/admin/historial-compras", icon: "📄" },
+                            { name: "Reportes & Alertas", url: "/admin/reportes", icon: "📊" },
+                            { name: "Usuarios y Roles", url: "/admin/usuarios", icon: "👤" },
+                            { name: "Portal QR Público", url: "/verificar/MACRO-2026", icon: "🔍" }
+                        ];
+
+                        function handleGlobalSearch(query) {
+                            const dropdown = document.getElementById('searchResultsDropdown');
+                            if (!query || query.trim() === '') {
+                                dropdown.style.display = 'none';
+                                return;
+                            }
+                            const q = query.toLowerCase();
+                            const filtered = appModules.filter(function(m) {
+                                return m.name.toLowerCase().indexOf(q) === 0 || m.name.toLowerCase().indexOf(q) !== -1;
+                            });
+                            
+                            if (filtered.length === 0) {
+                                dropdown.innerHTML = '<div style="padding: 12px 16px; color: #64748B; font-size: 13px;">No se encontraron módulos</div>';
+                            } else {
+                                var html = '';
+                                for (var i = 0; i < filtered.length; i++) {
+                                    var m = filtered[i];
+                                    html += '<a href="' + m.url + '" style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9; transition: background 0.2s;"><span>' + m.icon + '</span><span>' + m.name + '</span></a>';
+                                }
+                                dropdown.innerHTML = html;
+                            }
+                            dropdown.style.display = 'block';
+                        }
+
                         function toggleUserDropdown() {
                             const dd = document.getElementById('userDropdown');
                             dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
