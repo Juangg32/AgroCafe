@@ -989,44 +989,7 @@ fun main() {
                                 </table>
                             </div>
 
-                            <div class="modules-box">
-                                <h2 style="margin-top: 0; color: #1B4D3E; font-size: 20px;">Módulos Administrativos y Comerciales (RN-W-01 a RN-W-13)</h2>
-                                <p style="color: #64748B; font-size: 14px;">Selecciona cualquier módulo para consultar o administrar la operación en tiempo real:</p>
-                                <div class="modules-grid">
-                                    <a href="/admin/lotes-crud" class="module-item">
-                                        <h4>🌱 Lotes de Cosecha (CRUD Protegido)</h4>
-                                        <p>Gestión segura de lotes con notificación SMTP automática por correo.</p>
-                                    </a>
-                                    <a href="/admin/usuarios" class="module-item">
-                                        <h4>👤 1. Gestión de Usuarios y Roles (RN-W-01)</h4>
-                                        <p>Administración de cuentas y permisos de administradores.</p>
-                                    </a>
-                                    <a href="/admin/comunidades" class="module-item">
-                                        <h4>🏡 2. Comunidades y Parcelas (RN-W-03)</h4>
-                                        <p>Administrar ubicaciones, altitud y productores registrados.</p>
-                                    </a>
-                                    <a href="/admin/microlotes-filtro" class="module-item">
-                                        <h4>📦 3. Filtros de Micro-lotes (RN-W-04 & RN-W-05)</h4>
-                                        <p>Consulta avanzada por variedad, altitud y consolidación.</p>
-                                    </a>
-                                    <a href="/admin/macrolotes" class="module-item">
-                                        <h4>📦 Consolidación de Macro-lotes</h4>
-                                        <p>Agrupación comunitaria por variedad, altitud y humedad.</p>
-                                    </a>
-                                    <a href="/admin/financiero" class="module-item">
-                                        <h4>💰 4. Prorrateo y Precios Éticos (RN-W-06 & RN-W-07)</h4>
-                                        <p>Cálculo de ganancias por productor y precio justo.</p>
-                                    </a>
-                                    <a href="/admin/ventas" class="module-item">
-                                        <h4>📄 5. Registro de Ventas (RN-W-09)</h4>
-                                        <p>Gestión comercial y registro de ventas operativas.</p>
-                                    </a>
-                                    <a href="/admin/reportes" class="module-item">
-                                        <h4>📊 Reportes & Alertas (RN-W-11 & RN-W-13)</h4>
-                                        <p>Supervisión de acopio, producción y exportación a CSV.</p>
-                                    </a>
-                                </div>
-                            </div>
+                            <!-- End of Dashboard Content -->
                         </div>
                         <script>
                             function renderWeather(data) {
