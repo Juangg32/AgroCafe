@@ -2236,19 +2236,24 @@ fun main() {
                 }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">👤 Gestión de Usuarios y Asignación de Roles</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Control de cuentas para Administradores y Compradores con validación de seguridad.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">👤 Cuenta y Acceso del Administrador</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Gestión de la cuenta maestra del administrador de la finca (Acceso unificado por Correo/Contraseña o Google OAuth).</p>
                     </div>
                     
                     <div class="card">
-                        <h3 style="margin-top: 0; color: #2C1E16;">Usuarios del Sistema (${users.size})</h3>
+                        <h3 style="margin-top: 0; color: #2C1E16;">Administrador Principal del Sistema</h3>
                         <table>
-                            <tr><th>Nombre</th><th>Correo</th><th>Rol Asignado</th><th>Estado</th></tr>
-                            ${users.joinToString("") { "<tr><td><b>${it.fullName}</b></td><td>${it.email}</td><td><span style='background: #E2E8F0; padding: 4px 8px; border-radius: 6px;'>${it.role}</span></td><td><span style='color: #2D7D46; font-weight: bold;'>Activo</span></td></tr>" }}
+                            <tr><th>Nombre / Finca</th><th>Correo Maestro</th><th>Método de Acceso</th><th>Estado</th></tr>
+                            <tr>
+                                <td><b>${session.name}</b> (Finca Ofelia)</td>
+                                <td>${session.email}</td>
+                                <td><span style='background: #E2E8F0; padding: 4px 10px; border-radius: 6px; font-weight: bold;'>Unificado (Contraseña / Google OAuth)</span></td>
+                                <td><span style='color: #2D7D46; font-weight: bold;'>Activo (Super Admin)</span></td>
+                            </tr>
                         </table>
                     </div>
                 """.trimIndent()
-                call.respondText(renderWebPage("Usuarios y Roles", "/admin/usuarios", session.name, content), ContentType.Text.Html)
+                call.respondText(renderWebPage("Administración", "/admin/usuarios", session.name, content), ContentType.Text.Html)
             }
 
             // --- SUB-MÓDULO 3: FILTROS AVANZADOS DE MICRO-LOTES (RN-W-04) ---
