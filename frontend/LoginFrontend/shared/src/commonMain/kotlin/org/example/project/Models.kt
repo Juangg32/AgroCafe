@@ -25,6 +25,27 @@ data class RegisterRequest(
 )
 
 @Serializable
+data class ForgotPasswordRequest(
+    val email: String
+)
+
+@Serializable
+data class ResetPasswordRequest(
+    val email: String,
+    val code: String = "",
+    val token: String = "",
+    val newPassword: String
+)
+
+@Serializable
+data class ChangePasswordRequest(
+    val email: String = "",
+    val username: String = "",
+    val oldPassword: String,
+    val newPassword: String
+)
+
+@Serializable
 data class CoffeeLotScan(
     val code: String,
     val lotName: String,
@@ -102,33 +123,6 @@ data class WeatherData(
 
 @Serializable
 data class WeatherResponse(
-    val location: String? = "Tulancingo, Hidalgo",
-    val current: WeatherData? = null
-)
-
-@Serializable
-data class ForgotPasswordRequest(val email: String)
-
-@Serializable
-data class ResetPasswordRequest(val email: String, val code: String, val newPassword: String)
-
-@Serializable
-data class ChangePasswordRequest(val email: String, val oldPassword: String, val newPassword: String)
-
-@Serializable
-data class AtributosTaza(
-    val aroma: Double = 8.6,
-    val sabor: Double = 8.6,
-    val acidez: Double = 8.3,
-    val cuerpo: Double = 8.5,
-    val balance: Double = 8.5,
-    val postgusto: Double = 8.6,
-    val puntajeSca: Double = 86.5
-)
-
-@Serializable
-data class PreciosReferencia(
-    val pergaminoUsd: Double = 1.50,
-    val cerezaUsd: Double = 0.75,
-    val especialUsd: Double = 2.20
+    val location: String = "Tulancingo, Hidalgo",
+    val current: WeatherData = WeatherData()
 )

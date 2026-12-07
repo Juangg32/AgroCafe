@@ -95,6 +95,8 @@ data class Parcela(
     val nombre: String,
     val comunidad: String,
     val altitud: Double,
+    val superficieHectareas: Double = 2.5,
+    val coordenadasGps: String = "20.0854° N, 98.3650° W",
     val variedad: String,
     val productorUsername: String
 )
@@ -355,21 +357,252 @@ object DatabaseManager {
                         id VARCHAR(255) PRIMARY KEY,
                         macroLoteId VARCHAR(255),
                         comprador VARCHAR(255),
+                        kgVendidos DOUBLE DEFAULT 0,
+                        precioKg DOUBLE DEFAULT 0,
                         precioTotal DOUBLE,
                         fecha VARCHAR(255)
                     )
                 """)
-                println("Todas las tablas MySQL (usuarios, cosechas, microlotes, macrolotes, comunidades, ventas) inicializadas correctamente.")
+                stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS parcelas (
+                        id VARCHAR(255) PRIMARY KEY,
+                        nombre VARCHAR(255),
+                        comunidad VARCHAR(255),
+                        altitud DOUBLE,
+                        superficieHectareas DOUBLE,
+                        coordenadasGps VARCHAR(255),
+                        variedad VARCHAR(255),
+                        productorUsername VARCHAR(255)
+                    )
+                """)
+                println("Todas las tablas MySQL (usuarios, cosechas, microlotes, macrolotes, comunidades, ventas, parcelas) inicializadas correctamente.")
             }
         } catch (e: Exception) {
             println("Aviso al inicializar tablas MySQL: ${e.message}")
         }
     }
+
+    fun loadDomainStores() {
+        try {
+            getConnection()?.use { conn ->
+                conn.createStatement().use { stmt ->
+                    stmt.executeQuery("SELECT id, nombre, region FROM comunidades").use { rs ->
+                        while (rs.next()) {
+                            val item = Comunidad(rs.getString("id"), rs.getString("nombre"), rs.getString("region"))
+                            if (comunidadesStore.none { it.id == item.id }) comunidadesStore.add(item)
+                        }
+                    }
+                    stmt.executeQuery("SELECT id, nombre, comunidad, altitud, superficieHectareas, coordenadasGps, variedad, productorUsername FROM parcelas").use { rs ->
+                        while (rs.next()) {
+                            val item = Parcela(
+                                id = rs.getString("id"),
+                                nombre = rs.getString("nombre"),
+                                comunidad = rs.getString("comunidad"),
+                                altitud = rs.getDouble("altitud"),
+                                superficieHectareas = rs.getDouble("superficieHectareas"),
+                                coordenadasGps = rs.getString("coordenadasGps"),
+                                variedad = rs.getString("variedad"),
+                                productorUsername = rs.getString("productorUsername")
+                            )
+                            if (parcelasStore.none { it.id == item.id }) parcelasStore.add(item)
+                        }
+                    }
+                    stmt.executeQuery("SELECT id, parcelaId, productorUsername, recolectorUsername, comunidad, variedad, kilogramos, humedad, altitud, fechaCorte, observaciones FROM cosechas").use { rs ->
+                        while (rs.next()) {
+                            val item = CosechaRequest(
+                                id = rs.getString("id"),
+                                parcelaId = rs.getString("parcelaId"),
+                                productorUsername = rs.getString("productorUsername"),
+                                recolectorUsername = rs.getString("recolectorUsername"),
+                                comunidad = rs.getString("comunidad"),
+                                variedad = rs.getString("variedad"),
+                                kilogramos = rs.getDouble("kilogramos"),
+                                humedad = rs.getDouble("humedad"),
+                                altitud = rs.getDouble("altitud"),
+                                fechaCorte = rs.getString("fechaCorte"),
+                                observaciones = rs.getString("observaciones") ?: ""
+                            )
+                            if (cosechasStore.none { it.id == item.id }) cosechasStore.add(item)
+                        }
+                    }
+                    stmt.executeQuery("SELECT id, codigo, productorUsername, parcelaId, variedad, kilogramos, estado, fechaRegistro FROM microlotes").use { rs ->
+                        while (rs.next()) {
+                            val item = MicroLote(
+                                id = rs.getString("id"),
+                                codigo = rs.getString("codigo"),
+                                productorUsername = rs.getString("productorUsername"),
+                                parcelaId = rs.getString("parcelaId"),
+                                variedad = rs.getString("variedad"),
+                                kilogramos = rs.getDouble("kilogramos"),
+                                estado = rs.getString("estado"),
+                                fechaRegistro = rs.getString("fechaRegistro")
+                            )
+                            if (microlotesStore.none { it.id == item.id }) microlotesStore.add(item)
+                        }
+                    }
+                    stmt.executeQuery("SELECT id, codigo, variedad, kilogramosTotales, estado FROM macrolotes").use { rs ->
+                        while (rs.next()) {
+                            val item = MacroLote(
+                                id = rs.getString("id"),
+                                codigo = rs.getString("codigo"),
+                                variedad = rs.getString("variedad"),
+                                kilogramosTotales = rs.getDouble("kilogramosTotales"),
+                                estado = rs.getString("estado"),
+                                microLoteIds = emptyList()
+                            )
+                            if (macroLotesStore.none { it.id == item.id }) macroLotesStore.add(item)
+                        }
+                    }
+                    stmt.executeQuery("SELECT id, macroLoteId, comprador, precioTotal, fecha FROM ventas").use { rs ->
+                        while (rs.next()) {
+                            val total = rs.getDouble("precioTotal")
+                            val item = Venta(
+                                id = rs.getString("id"),
+                                macroLoteId = rs.getString("macroLoteId"),
+                                compradorUsername = rs.getString("comprador"),
+                                kgVendidos = 0.0,
+                                precioKg = 0.0,
+                                importeTotal = total,
+                                fecha = rs.getString("fecha")
+                            )
+                            if (ventasStore.none { it.id == item.id }) ventasStore.add(item)
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            println("Aviso al cargar datos de dominio desde MySQL: ${e.message}")
+        }
+    }
+
+    fun saveCosecha(c: CosechaRequest) {
+        try {
+            getConnection()?.use { conn ->
+                conn.prepareStatement("""
+                    INSERT INTO cosechas (id, parcelaId, productorUsername, recolectorUsername, comunidad, variedad, kilogramos, humedad, altitud, fechaCorte, observaciones)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE kilogramos=?, humedad=?, observaciones=?
+                """).use { ps ->
+                    ps.setString(1, c.id); ps.setString(2, c.parcelaId); ps.setString(3, c.productorUsername)
+                    ps.setString(4, c.recolectorUsername); ps.setString(5, c.comunidad); ps.setString(6, c.variedad)
+                    ps.setDouble(7, c.kilogramos); ps.setDouble(8, c.humedad); ps.setDouble(9, c.altitud)
+                    ps.setString(10, c.fechaCorte); ps.setString(11, c.observaciones)
+                    ps.setDouble(12, c.kilogramos); ps.setDouble(13, c.humedad); ps.setString(14, c.observaciones)
+                    ps.executeUpdate()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun deleteCosechaById(id: String) {
+        try {
+            getConnection()?.use { conn ->
+                conn.prepareStatement("DELETE FROM cosechas WHERE id = ?").use { ps ->
+                    ps.setString(1, id)
+                    ps.executeUpdate()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun saveMicroLote(m: MicroLote) {
+        try {
+            getConnection()?.use { conn ->
+                conn.prepareStatement("""
+                    INSERT INTO microlotes (id, codigo, productorUsername, parcelaId, variedad, kilogramos, estado, fechaRegistro)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE estado=?, kilogramos=?
+                """).use { ps ->
+                    ps.setString(1, m.id); ps.setString(2, m.codigo); ps.setString(3, m.productorUsername)
+                    ps.setString(4, m.parcelaId); ps.setString(5, m.variedad); ps.setDouble(6, m.kilogramos)
+                    ps.setString(7, m.estado); ps.setString(8, m.fechaRegistro)
+                    ps.setString(9, m.estado); ps.setDouble(10, m.kilogramos)
+                    ps.executeUpdate()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun saveMacroLote(m: MacroLote) {
+        try {
+            getConnection()?.use { conn ->
+                conn.prepareStatement("""
+                    INSERT INTO macrolotes (id, codigo, variedad, kilogramosTotales, estado)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE estado=?, kilogramosTotales=?
+                """).use { ps ->
+                    ps.setString(1, m.id); ps.setString(2, m.codigo); ps.setString(3, m.variedad)
+                    ps.setDouble(4, m.kilogramosTotales); ps.setString(5, m.estado)
+                    ps.setString(6, m.estado); ps.setDouble(7, m.kilogramosTotales)
+                    ps.executeUpdate()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun saveComunidad(c: Comunidad) {
+        try {
+            getConnection()?.use { conn ->
+                conn.prepareStatement("""
+                    INSERT INTO comunidades (id, nombre, region) VALUES (?, ?, ?)
+                    ON DUPLICATE KEY UPDATE nombre=?, region=?
+                """).use { ps ->
+                    ps.setString(1, c.id); ps.setString(2, c.nombre); ps.setString(3, c.region)
+                    ps.setString(4, c.nombre); ps.setString(5, c.region)
+                    ps.executeUpdate()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun saveParcela(p: Parcela) {
+        try {
+            getConnection()?.use { conn ->
+                conn.prepareStatement("""
+                    INSERT INTO parcelas (id, nombre, comunidad, altitud, superficieHectareas, coordenadasGps, variedad, productorUsername)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE nombre=?, altitud=?, superficieHectareas=?, coordenadasGps=?, variedad=?
+                """).use { ps ->
+                    ps.setString(1, p.id); ps.setString(2, p.nombre); ps.setString(3, p.comunidad)
+                    ps.setDouble(4, p.altitud); ps.setDouble(5, p.superficieHectareas); ps.setString(6, p.coordenadasGps)
+                    ps.setString(7, p.variedad); ps.setString(8, p.productorUsername)
+                    ps.setString(9, p.nombre); ps.setDouble(10, p.altitud); ps.setDouble(11, p.superficieHectareas)
+                    ps.setString(12, p.coordenadasGps); ps.setString(13, p.variedad)
+                    ps.executeUpdate()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun saveVenta(v: Venta) {
+        try {
+            getConnection()?.use { conn ->
+                conn.prepareStatement("""
+                    INSERT INTO ventas (id, macroLoteId, comprador, precioTotal, fecha)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE precioTotal=?
+                """).use { ps ->
+                    ps.setString(1, v.id); ps.setString(2, v.macroLoteId); ps.setString(3, v.compradorUsername)
+                    ps.setDouble(4, v.importeTotal); ps.setString(5, v.fecha); ps.setDouble(6, v.importeTotal)
+                    ps.executeUpdate()
+                }
+            }
+        } catch (_: Exception) {}
+    }
 }
 
 fun main() {
     DatabaseManager.initTables()
+    DatabaseManager.loadDomainStores()
     val users = loadUsers()
+
+    @OptIn(DelicateCoroutinesApi::class)
+    GlobalScope.launch(Dispatchers.IO) {
+        WeatherAlertService.fetchLiveWeatherAndEvaluate(
+            alertasStore = alertasStore,
+            parcelas = parcelasStore.toList()
+        )
+    }
 
     val port = System.getenv("PORT")?.toInt() ?: 8081
     println("Iniciando servidor AgroCafé en el puerto $port (host 0.0.0.0) - Despliegue CI/CD Activo...")
@@ -433,9 +666,12 @@ fun main() {
         fun renderWebPage(title: String, activeRoute: String, sessionName: String, contentHtml: String): String {
             val menuItems = listOf(
                 "/" to "🏠 Panel de Control",
-                "/admin/lotes-crud" to "🌱 Gestión Agrícola",
-                "/admin/catalogo-b2b" to "☕ Comercialización",
-                "/admin/ventas" to "💰 Finanzas y Ventas",
+                "/admin/lotes-crud" to "🌱 Lotes y Cosecha",
+                "/admin/comunidades" to "🏡 Gestión de Campo",
+                "/admin/macrolotes" to "📦 Macro y Micro-lotes",
+                "/admin/financiero" to "💰 Cotizador y Precio Ético",
+                "/admin/catalogo-b2b" to "☕ Comercialización B2B",
+                "/admin/ventas" to "🧾 Ventas y Facturas",
                 "/admin/reportes" to "📊 Reportes y Alertas",
                 "/admin/usuarios" to "👤 Administración",
                 "/verificar/MACRO-2026" to "🔍 Portal QR"
@@ -577,19 +813,17 @@ fun main() {
                     <script>
                         const appModules = [
                             { name: "Panel de Control", url: "/", icon: "🏠" },
-                            { name: "Lotes de Cosecha", url: "/admin/lotes-crud", icon: "🌱" },
-                            { name: "Comunidades y Parcelas", url: "/admin/comunidades", icon: "🏡" },
-                            { name: "Macro-lotes", url: "/admin/macrolotes", icon: "📦" },
-                            { name: "Micro-lotes", url: "/admin/microlotes-filtro", icon: "🔍" },
-                            { name: "Prorrateo & Precios", url: "/admin/financiero", icon: "💰" },
+                            { name: "Lotes y Cosecha", url: "/admin/lotes-crud", icon: "🌱" },
+                            { name: "Gestión de Campo (RN-W-03)", url: "/admin/comunidades", icon: "🏡" },
+                            { name: "Macro y Micro-lotes", url: "/admin/macrolotes", icon: "📦" },
+                            { name: "Micro-lotes y Filtros", url: "/admin/microlotes-filtro", icon: "🔍" },
+                            { name: "Cotizador y Precio Ético (RN-W-07)", url: "/admin/financiero", icon: "💰" },
                             { name: "Compradores B2B", url: "/admin/compradores-b2b", icon: "🤝" },
-                            { name: "Catálogo & Taza", url: "/admin/catalogo-b2b", icon: "☕" },
-                            { name: "Cotización B2B", url: "/admin/solicitud-b2b", icon: "🛒" },
+                            { name: "Comercialización B2B", url: "/admin/catalogo-b2b", icon: "☕" },
                             { name: "Pedidos B2B", url: "/admin/seguimiento-pedidos", icon: "🚚" },
-                            { name: "Registro de Ventas", url: "/admin/ventas", icon: "📄" },
-                            { name: "Historial y Documentos", url: "/admin/historial-compras", icon: "📄" },
-                            { name: "Reportes & Alertas", url: "/admin/reportes", icon: "📊" },
-                            { name: "Usuarios y Roles", url: "/admin/usuarios", icon: "👤" },
+                            { name: "Ventas y Facturas", url: "/admin/ventas", icon: "🧾" },
+                            { name: "Reportes y Alertas", url: "/admin/reportes", icon: "📊" },
+                            { name: "Administración y Usuarios", url: "/admin/usuarios", icon: "👤" },
                             { name: "Portal QR Público", url: "/verificar/MACRO-2026", icon: "🔍" }
                         ];
 
@@ -659,36 +893,181 @@ fun main() {
 
         routing {
             get("/admin/download/contrato") {
-                val contratoText = """
-                    CONTRATO DE COMPRAVENTA DE CAFÉ DE ESPECIALIDAD
-                    ==============================================
-                    Productor: Finca Ofelia (Tulancingo, Hidalgo)
-                    Comprador: Cliente Autorizado AgroCafé
-                    Fecha: 2026-11-27
-                    Cláusula 1: Objeto del Contrato. Venta de café verde de especialidad (Variedad Caturra y Typica).
-                    Cláusula 2: Precio ético garantizado y comercio justo.
-                    Cláusula 3: Trazabilidad garantizada mediante códigos QR.
-                    ==============================================
-                """.trimIndent()
+                val fechaHoy = java.time.LocalDate.now().toString()
+                val totalKg = cosechasStore.sumOf { it.kilogramos }.takeIf { it > 0 } ?: 1000.0
+                val ultimaVenta = ventasStore.lastOrNull()
+                val comprador = ultimaVenta?.compradorUsername ?: "Cliente Autorizado AgroCafe B2B"
+                val macroCodigo = ultimaVenta?.macroLoteId ?: macroLotesStore.lastOrNull()?.codigo ?: "MACRO-2026"
+                val importe = ultimaVenta?.importeTotal ?: (totalKg * 185.0)
+
+                val pdfBytes = PdfGenerator.generateDocument(
+                    title = "CONTRATO DE COMPRAVENTA B2B - AGROCAFE",
+                    subtitle = "Acuerdo Comercial de Cafe de Especialidad y Comercio Justo",
+                    metadataLine = "Folio: CTR-${System.currentTimeMillis().toString().takeLast(6)}  |  Fecha de emision: $fechaHoy  |  Lote: $macroCodigo",
+                    sections = listOf(
+                        "1. PARTES CONTRATANTES" to listOf(
+                            "Vendedor / Productor: AgroCafe Comunitaria S.A. de C.V. (Finca Ofelia, Tulancingo, Hidalgo).",
+                            "Comprador / Importador: $comprador.",
+                            "Lote objeto del contrato: $macroCodigo (Variedad Caturra & Typica de Altura)."
+                        ),
+                        "2. OBJETO Y ESPECIFICACIONES TECNICAS" to listOf(
+                            "Volumen comprometido: ${String.format(java.util.Locale.US, "%.2f", ultimaVenta?.kgVendidos?.takeIf { it > 0 } ?: totalKg)} kilogramos de cafe oro verde.",
+                            "Humedad maxima permitida: 11.5%  |  Altitud promedio: 1,450 msnm.",
+                            "Puntaje de catacion SCA minimo garantizado: 86.5 puntos (Grado Especialidad)."
+                        ),
+                        "3. PRECIO ETICO Y CONDICIONES FINANCIERAS" to listOf(
+                            "Importe total del contrato: \$${String.format(java.util.Locale.US, "%,.2f", importe)} MXN.",
+                            "Garantia de Precio Etico (RN-W-07): El precio cubre costos de jornales, insumos, transporte e ingreso digno familiar.",
+                            "Distribucion comunitaria (RN-W-06): El ingreso se prorratea proporcionalmente entre los productores participantes."
+                        ),
+                        "4. TRAZABILIDAD Y CERTIFICACION" to listOf(
+                            "Cada saco cuenta con codigo QR verificable en linea en /verificar/$macroCodigo.",
+                            "Certificaciones vigentes: Organico, Comercio Justo y 100% Trazable desde parcela."
+                        )
+                    )
+                )
+                call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"Contrato_Compraventa_AgroCafe.pdf\"")
                 call.respondBytes(
-                    bytes = contratoText.toByteArray(Charsets.UTF_8),
-                    contentType = ContentType.Text.Plain,
+                    bytes = pdfBytes,
+                    contentType = ContentType.Application.Pdf,
+                    status = HttpStatusCode.OK
+                )
+            }
+
+            get("/admin/download/factura") {
+                val fechaHoy = java.time.LocalDate.now().toString()
+                val ventaId = call.parameters["ventaId"]
+                val venta = if (!ventaId.isNullOrBlank()) {
+                    ventasStore.find { it.id == ventaId }
+                } else {
+                    ventasStore.lastOrNull()
+                }
+                val folio = venta?.id ?: "FAC-${System.currentTimeMillis().toString().takeLast(6)}"
+                val comprador = venta?.compradorUsername ?: compradoresB2BStore.lastOrNull()?.razonSocial ?: "Cafe Global Imports S.A."
+                val rfcComprador = compradoresB2BStore.find { it.razonSocial.equals(comprador, ignoreCase = true) }?.rfc ?: "CGI860220K89"
+                val lote = venta?.macroLoteId ?: macroLotesStore.lastOrNull()?.codigo ?: "MACRO-2026"
+                val kg = venta?.kgVendidos?.takeIf { it > 0 } ?: cosechasStore.sumOf { it.kilogramos }.takeIf { it > 0 } ?: 500.0
+                val precioUnitario = venta?.precioKg?.takeIf { it > 0 } ?: 185.0
+                val subtotal = venta?.importeTotal?.takeIf { it > 0 } ?: (kg * precioUnitario)
+                val iva = 0.0 // Tasa 0% en productos agroalimentarios en Mexico
+                val total = subtotal + iva
+
+                val pdfBytes = PdfGenerator.generateDocument(
+                    title = "FACTURA COMERCIAL - AGROCAFE",
+                    subtitle = "Comprobante Fiscal y Comercial de Venta de Cafe",
+                    metadataLine = "Folio Factura: $folio  |  Fecha: $fechaHoy  |  Moneda: MXN",
+                    sections = listOf(
+                        "DATOS DEL EMISOR" to listOf(
+                            "Razon Social: AgroCafe Comunitaria S.A. de C.V.",
+                            "RFC: ACO260101XY9  |  Regimen: Actividades Agricolas y Silvicolas",
+                            "Lugar de expedicion: Finca Ofelia, Tulancingo, Hidalgo, Mexico."
+                        ),
+                        "DATOS DEL RECEPTOR (COMPRADOR)" to listOf(
+                            "Razon Social: $comprador",
+                            "RFC / ID Fiscal: $rfcComprador",
+                            "Uso de CFDI: G01 - Adquisicion de mercancias"
+                        ),
+                        "CONCEPTOS FACTURADOS" to listOf(
+                            "Lote / Producto: $lote - Cafe de Especialidad Oro Verde (Trazabilidad QR)",
+                            "Cantidad: ${String.format(java.util.Locale.US, "%.2f", kg)} kg",
+                            "Precio Unitario: \$${String.format(java.util.Locale.US, "%,.2f", precioUnitario)} MXN / kg",
+                            "Subtotal: \$${String.format(java.util.Locale.US, "%,.2f", subtotal)} MXN",
+                            "IVA (Tasa 0% Agricola): \$${String.format(java.util.Locale.US, "%,.2f", iva)} MXN",
+                            "TOTAL A PAGAR: \$${String.format(java.util.Locale.US, "%,.2f", total)} MXN"
+                        )
+                    )
+                )
+                call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"Factura_${folio}.pdf\"")
+                call.respondBytes(
+                    bytes = pdfBytes,
+                    contentType = ContentType.Application.Pdf,
                     status = HttpStatusCode.OK
                 )
             }
 
             get("/admin/download/certificado") {
-                val certText = """
-                    CERTIFICADO OFICIAL DE ORIGEN Y CALIDAD SCA
-                    ==============================================
-                    Finca Ofelia - Trazabilidad Verificada
-                    Puntaje Taza: 86.5 pts (Café de Especialidad)
-                    Certificaciones: Orgánico, Comercio Justo, 100% Trazable
-                    ==============================================
-                """.trimIndent()
+                val fechaHoy = java.time.LocalDate.now().toString()
+                val codigo = call.parameters["codigo"] ?: macroLotesStore.lastOrNull()?.codigo ?: cosechasStore.lastOrNull()?.id ?: "MACRO-2026"
+                val ultimaCosecha = cosechasStore.lastOrNull()
+                val variedad = ultimaCosecha?.variedad ?: "Caturra & Typica"
+                val comunidad = ultimaCosecha?.comunidad ?: "Comunidad Alta Vista, Finca Ofelia"
+                val altitud = ultimaCosecha?.altitud ?: 1450.0
+                val humedad = ultimaCosecha?.humedad ?: 11.5
+
+                val pdfBytes = PdfGenerator.generateDocument(
+                    title = "CERTIFICADO OFICIAL DE ORIGEN Y CALIDAD SCA",
+                    subtitle = "Sistema de Trazabilidad Comunitaria AgroCafe",
+                    metadataLine = "Codigo Certificado: $codigo  |  Emitido: $fechaHoy  |  Estado: VERIFICADO",
+                    sections = listOf(
+                        "ORIGEN Y PROCEDENCIA" to listOf(
+                            "Organizacion Productora: AgroCafe Comunitaria S.A. de C.V.",
+                            "Comunidad / Finca: $comunidad",
+                            "Productor Responsable: ${ultimaCosecha?.productorUsername ?: "Finca Ofelia"}",
+                            "Altitud de cultivo: ${String.format(java.util.Locale.US, "%.0f", altitud)} msnm"
+                        ),
+                        "EVALUACION DE CALIDAD Y PERFIL DE TAZA (SCA)" to listOf(
+                            "Variedad Botanica: $variedad  |  Proceso: Lavado Especial",
+                            "Humedad de grano controlada: $humedad%",
+                            "Puntaje Total SCA: 86.5 puntos (Cafe de Especialidad)",
+                            "Notas de cata: Citricos brillantes, caramelo tostado, chocolate amargo, cuerpo medio."
+                        ),
+                        "SELLOS Y TRAZABILIDAD DIGITAL" to listOf(
+                            "Certificaciones: Organico  |  Comercio Justo  |  100% Trazable",
+                            "Portal de verificacion publica QR: https://agrocafe-production.up.railway.app/verificar/$codigo"
+                        )
+                    )
+                )
+                call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"Certificado_SCA_${codigo}.pdf\"")
                 call.respondBytes(
-                    bytes = certText.toByteArray(Charsets.UTF_8),
-                    contentType = ContentType.Text.Plain,
+                    bytes = pdfBytes,
+                    contentType = ContentType.Application.Pdf,
+                    status = HttpStatusCode.OK
+                )
+            }
+
+            get("/admin/download/cotizacion") {
+                val fechaHoy = java.time.LocalDate.now().toString()
+                val jornales = call.parameters["jornales"]?.toDoubleOrNull() ?: 2200.0
+                val insumos = call.parameters["insumos"]?.toDoubleOrNull() ?: 900.0
+                val transporte = call.parameters["transporte"]?.toDoubleOrNull() ?: 400.0
+                val ingresoDigno = call.parameters["ingresoDigno"]?.toDoubleOrNull() ?: 4200.0
+                val kg = (call.parameters["kg"]?.toDoubleOrNull() ?: 100.0).coerceAtLeast(1.0)
+                val margenPct = call.parameters["margen"]?.toDoubleOrNull() ?: 15.0
+
+                val costosOperativos = jornales + insumos + transporte
+                val inversionTotal = costosOperativos + ingresoDigno
+                val costoPorKg = inversionTotal / kg
+                val margenMonto = inversionTotal * (margenPct / 100.0)
+                val totalVenta = inversionTotal + margenMonto
+                val precioEticoKg = totalVenta / kg
+
+                val pdfBytes = PdfGenerator.generateDocument(
+                    title = "COTIZACION DE PRECIO ETICO (RN-W-07)",
+                    subtitle = "Desglose de Costos Operativos, Ingreso Digno y Margen Comercial",
+                    metadataLine = "Fecha: $fechaHoy  |  Volumen Cotizado: ${String.format(java.util.Locale.US, "%.2f", kg)} kg  |  Margen: ${String.format(java.util.Locale.US, "%.1f", margenPct)}%",
+                    sections = listOf(
+                        "1. COSTOS OPERATIVOS DETALLADOS" to listOf(
+                            "Jornales y Mano de Obra: \$${String.format(java.util.Locale.US, "%,.2f", jornales)} MXN",
+                            "Insumos Agricolas y Beneficio/Secado: \$${String.format(java.util.Locale.US, "%,.2f", insumos)} MXN",
+                            "Transporte y Logistica: \$${String.format(java.util.Locale.US, "%,.2f", transporte)} MXN",
+                            "Subtotal Costos Operativos: \$${String.format(java.util.Locale.US, "%,.2f", costosOperativos)} MXN"
+                        ),
+                        "2. SOSTENIBILIDAD E INGRESO DIGNO FAMILIAR" to listOf(
+                            "Ingreso Digno Familiar Garantizado: \$${String.format(java.util.Locale.US, "%,.2f", ingresoDigno)} MXN",
+                            "Inversion Total Base (Costos + Ingreso Digno): \$${String.format(java.util.Locale.US, "%,.2f", inversionTotal)} MXN",
+                            "Costo Base Unitario: \$${String.format(java.util.Locale.US, "%,.2f", costoPorKg)} MXN / kg"
+                        ),
+                        "3. RESULTADO DE COTIZACION ETICA" to listOf(
+                            "Margen Comercial (${String.format(java.util.Locale.US, "%.1f", margenPct)}%): \$${String.format(java.util.Locale.US, "%,.2f", margenMonto)} MXN",
+                            "TOTAL DE VENTA ETICA ESTIMADO: \$${String.format(java.util.Locale.US, "%,.2f", totalVenta)} MXN",
+                            "PRECIO MINIMO ETICO RECOMENDADO: \$${String.format(java.util.Locale.US, "%,.2f", precioEticoKg)} MXN / kg"
+                        )
+                    )
+                )
+                call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"Cotizacion_Precio_Etico_AgroCafe.pdf\"")
+                call.respondBytes(
+                    bytes = pdfBytes,
+                    contentType = ContentType.Application.Pdf,
                     status = HttpStatusCode.OK
                 )
             }
@@ -1041,52 +1420,106 @@ fun main() {
                     return@get
                 }
 
+                val totalLotes = cosechasStore.size
+                val totalKg = cosechasStore.sumOf { it.kilogramos }
+                val totalVentas = ventasStore.size
+                val totalAlertas = alertasStore.size
+                val totalParcelas = parcelasStore.size
+
+                val variedadTotales = cosechasStore
+                    .groupBy { it.variedad.ifBlank { "Sin variedad" } }
+                    .mapValues { (_, list) -> list.sumOf { it.kilogramos } }
+                    .entries
+                    .sortedByDescending { it.value }
+                    .take(6)
+                val maxVariedadKg = (variedadTotales.maxOfOrNull { it.value } ?: 1.0).coerceAtLeast(1.0)
+                val chartHtml = if (variedadTotales.isEmpty()) {
+                    "<div style=\"width: 100%; text-align: center; color: #64748B; font-size: 13px; padding: 50px 10px;\">Registra lotes en <b>Lotes y Cosecha</b> para visualizar la producción real por variedad.</div>"
+                } else {
+                    variedadTotales.joinToString("") { (variedad, kg) ->
+                        val heightPx = ((kg / maxVariedadKg) * 125.0).toInt().coerceIn(24, 135)
+                        val kgLabel = String.format(java.util.Locale.US, "%.0f kg", kg)
+                        """
+                        <div style="text-align: center; flex: 1; max-width: 90px;">
+                            <div style="font-size: 10px; font-weight: bold; color: #1B4D3E; margin-bottom: 4px;">$kgLabel</div>
+                            <div style="background: linear-gradient(180deg, #2D7D46, #1B4D3E); width: 38px; height: ${heightPx}px; border-radius: 8px 8px 0 0; margin: 0 auto;"></div>
+                            <span style="font-size: 11px; color: #475569; font-weight: 600; display: block; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">$variedad</span>
+                        </div>
+                        """.trimIndent()
+                    }
+                }
+
+                val recentRowsHtml = if (cosechasStore.isEmpty()) {
+                    "<tr><td colspan='6' style='text-align: center; color: #64748B; padding: 20px;'>No hay lotes registrados aún. Usa <b>Lotes y Cosecha</b> para registrar el primero.</td></tr>"
+                } else {
+                    cosechasStore.reversed().take(8).joinToString("") {
+                        "<tr><td><b>${it.id}</b></td><td>${it.variedad}</td><td>${it.productorUsername}</td><td>${it.comunidad}</td><td><b>${String.format(java.util.Locale.US, "%.1f", it.kilogramos)} kg</b></td><td><span style='background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;'>Activo ✓</span></td></tr>"
+                    }
+                }
+
+                val initialSnapshot = WeatherAlertService.lastSnapshot
+                val initialWeatherTitle = if (initialSnapshot != null) "🌦️ Clima en ${initialSnapshot.location}" else "🌦️ Consultando clima en tiempo real..."
+                val initialWeatherInfo = if (initialSnapshot != null) {
+                    "${initialSnapshot.temperature} °C  •  ${initialSnapshot.conditionLabel}  •  Humedad: ${initialSnapshot.humidity}%  •  Lluvia: ${initialSnapshot.precipitation} mm"
+                } else {
+                    "Conectando con estación meteorológica Open-Meteo..."
+                }
+
                 val content = """
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
                                 <div>
                                     <h1 style="margin: 0; color: #1B4D3E; font-size: 26px;">Panel de Control</h1>
-                                    <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Bienvenido, <b>${session.name}</b>. Aquí tienes un resumen general de la operación.</p>
+                                    <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Bienvenido, <b>${session.name}</b>. Resumen en tiempo real de lotes, parcelas, clima y ventas.</p>
                                 </div>
                                 <div id="current-date" style="background: white; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #2C1E16; border: 1px solid #E2E8F0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
                                     📅 Cargando fecha...
                                 </div>
                             </div>
 
-                            <!-- 4 Top KPI Cards -->
+                            <!-- Live Weather & Alerts Banner -->
+                            <div class="card" style="background: linear-gradient(135deg, #1B4D3E 0%, #285443 100%); color: white; padding: 20px 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                                <div>
+                                    <h3 id="weather-title" style="color: #D1FAE5; margin: 0 0 6px 0; font-size: 14px; text-transform: none; letter-spacing: 0.2px;">$initialWeatherTitle</h3>
+                                    <p id="weather-info" style="color: #FFFFFF; font-size: 15px; font-weight: 600; margin: 0;">$initialWeatherInfo</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                                    <span id="weather-alert-badge" style="background: ${if (totalAlertas > 0) "#F59E0B" else "#10B981"}; color: #111827; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold;">
+                                        ${if (totalAlertas > 0) "⚠️ $totalAlertas alerta(s) climática(s)" else "✓ Clima estable ($totalAlertas alertas)"}
+                                    </span>
+                                    <a href="/admin/reportes" class="btn" style="background: #D49065; padding: 9px 16px; font-size: 13px;">Ver Alertas y Reportes →</a>
+                                </div>
+                            </div>
+
+                            <!-- 4 Top Dynamic KPI Cards -->
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px;">
                                 <div class="card" style="margin-bottom: 0;">
-                                    <h3>Lotes Activos</h3>
-                                    <p>12</p>
-                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +20% vs. mes anterior</span>
+                                    <h3>Lotes Registrados</h3>
+                                    <p>$totalLotes</p>
+                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">Parcelas registradas: $totalParcelas</span>
                                 </div>
                                 <div class="card" style="margin-bottom: 0;">
                                     <h3>Producción Total</h3>
-                                    <p>8,450 kg</p>
-                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +12% vs. mes anterior</span>
+                                    <p>${String.format(java.util.Locale.US, "%,.1f", totalKg)} kg</p>
+                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">Actualizado en tiempo real</span>
                                 </div>
                                 <div class="card" style="margin-bottom: 0;">
-                                    <h3>Contratos de Venta</h3>
-                                    <p>5</p>
-                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +25% vs. mes anterior</span>
+                                    <h3>Ventas Concretadas</h3>
+                                    <p>$totalVentas</p>
+                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">Facturas y contratos B2B</span>
                                 </div>
                                 <div class="card" style="margin-bottom: 0;">
-                                    <h3>Certificados Emitidos</h3>
-                                    <p>9</p>
-                                    <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +50% vs. mes anterior</span>
+                                    <h3>Alertas Climáticas Activas</h3>
+                                    <p style="color: ${if (totalAlertas > 0) "#C2410C" else "#285443"};">$totalAlertas</p>
+                                    <span style="font-size: 11px; color: #64748B; font-weight: bold; margin-top: 6px; display: block;">Monitoreo Open-Meteo activo</span>
                                 </div>
                             </div>
 
                             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 30px;">
-                                <!-- Production Chart -->
+                                <!-- Dynamic Production Chart -->
                                 <div class="card" style="margin-bottom: 0;">
-                                    <h3 style="color: #1B4D3E; margin-top:0;">📈 Producción de Café <span style="font-size: 11px; font-weight: normal; color: #64748B;">Kilogramos por mes</span></h3>
-                                    <div style="height: 180px; background: #F8FAFC; border-radius: 12px; display: flex; align-items: flex-end; justify-content: space-around; padding: 20px; border: 1px solid #E2E8F0; position: relative;">
-                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 60px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Jun</span></div>
-                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 80px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Jul</span></div>
-                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 95px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Ago</span></div>
-                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 110px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Sep</span></div>
-                                        <div style="text-align: center;"><div style="background: #2D7D46; width: 35px; height: 130px; border-radius: 6px 6px 0 0; margin: 0 auto;"></div><span style="font-size: 11px; color: #64748B;">Oct</span></div>
-                                        <div style="text-align: center;"><div style="background: #1B4D3E; width: 35px; height: 160px; border-radius: 6px 6px 0 0; margin: 0 auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: bold;">8,450 kg</div><span style="font-size: 11px; color: #1B4D3E; font-weight: bold;">Nov</span></div>
+                                    <h3 style="color: #1B4D3E; margin-top:0;">📈 Producción por Variedad <span style="font-size: 11px; font-weight: normal; color: #64748B;">Kilogramos reales registrados</span></h3>
+                                    <div style="min-height: 190px; background: #F8FAFC; border-radius: 12px; display: flex; align-items: flex-end; justify-content: space-around; padding: 20px 16px; border: 1px solid #E2E8F0; gap: 12px;">
+                                        $chartHtml
                                     </div>
                                 </div>
 
@@ -1095,36 +1528,42 @@ fun main() {
                                     <h3 style="color: #1B4D3E; margin-top:0;">⚡ Accesos Rápidos</h3>
                                     <div style="display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 15px;">
                                         <a href="/admin/lotes-crud" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🌱 Registrar Lote</a>
-                                        <a href="/admin/catalogo-b2b" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">☕ Catálogo de Café</a>
-                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🏅 Emitir Certificado</a>
-                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">📊 Generar Reporte</a>
+                                        <a href="/admin/comunidades" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🏡 Gestión de Campo (RN-W-03)</a>
+                                        <a href="/admin/financiero" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">💰 Cotizador Ético (RN-W-07)</a>
+                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">📊 Reportes y Descargas PDF</a>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Recent Lots Table -->
                             <div class="card">
-                                <h3 style="color: #1B4D3E; margin-top:0;">📦 Lotes Recientes (${cosechasStore.size})</h3>
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                    <h3 style="color: #1B4D3E; margin:0;">📦 Lotes Recientes (${cosechasStore.size})</h3>
+                                    <a href="/admin/lotes-crud" style="font-size: 13px; color: #2D7D46; font-weight: bold; text-decoration: none;">+ Registrar / Ver todos →</a>
+                                </div>
                                 <table>
-                                    <tr><th>Folio</th><th>Variedad</th><th>Productor</th><th>Cantidad</th><th>Estado</th></tr>
-                                    ${if (cosechasStore.isEmpty()) {
-                                        "<tr><td colspan='5' style='text-align: center; color: #64748B; padding: 20px;'>No hay lotes registrados aún. Usa <b>Registrar Lote</b> en Gestión Agrícola para agregar el primero.</td></tr>"
-                                    } else {
-                                        cosechasStore.takeLast(5).joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.variedad}</td><td>${it.productorUsername}</td><td>${it.kilogramos} kg</td><td><span style='background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;'>Activo ✓</span></td></tr>" }
-                                    }}
+                                    <tr><th>Folio</th><th>Variedad</th><th>Productor</th><th>Comunidad</th><th>Cantidad</th><th>Estado</th></tr>
+                                    $recentRowsHtml
                                 </table>
                             </div>
 
-                            <!-- End of Dashboard Content -->
-                        </div>
                         <script>
                             function renderWeather(data) {
-                                if (data) {
-                                    if (data.location) {
-                                        document.getElementById('weather-title').innerText = 'Clima en ' + data.location;
-                                    }
-                                    if (data.current) {
-                                        document.getElementById('weather-info').innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + 'mm';
+                                if (!data) return;
+                                var titleEl = document.getElementById('weather-title');
+                                var infoEl = document.getElementById('weather-info');
+                                var badgeEl = document.getElementById('weather-alert-badge');
+                                if (titleEl && data.location) {
+                                    titleEl.innerText = '🌦️ Clima en ' + data.location;
+                                }
+                                if (infoEl && data.current) {
+                                    infoEl.innerText = data.current.temperature_2m + ' °C  •  Humedad: ' + data.current.relative_humidity_2m + '%  •  Lluvia: ' + data.current.precipitation + ' mm';
+                                }
+                                if (badgeEl && data.current) {
+                                    var hasRisk = data.current.precipitation > 0 || data.current.relative_humidity_2m >= 75 || data.current.weather_code >= 51;
+                                    if (hasRisk) {
+                                        badgeEl.style.background = '#F59E0B';
+                                        badgeEl.innerText = '⚠️ Riesgo de lluvia/humedad detectado';
                                     }
                                 }
                             }
@@ -1276,6 +1715,7 @@ fun main() {
             post("/parcelas") {
                 val parcela = call.receive<Parcela>()
                 parcelasStore.add(parcela)
+                DatabaseManager.saveParcela(parcela)
                 call.respond(mapOf("success" to true, "message" to "Parcela registrada exitosamente"))
             }
 
@@ -1286,6 +1726,7 @@ fun main() {
             post("/cosechas") {
                 val cosecha = call.receive<CosechaRequest>()
                 cosechasStore.add(cosecha)
+                DatabaseManager.saveCosecha(cosecha)
 
                 val nuevoMicroLote = MicroLote(
                     id = "ML-${System.currentTimeMillis()}",
@@ -1298,6 +1739,7 @@ fun main() {
                     fechaRegistro = cosecha.fechaCorte
                 )
                 microlotesStore.add(nuevoMicroLote)
+                DatabaseManager.saveMicroLote(nuevoMicroLote)
 
                 call.respond(
                     mapOf(
@@ -1313,6 +1755,12 @@ fun main() {
             }
 
             get("/alertas") {
+                if (WeatherAlertService.lastSnapshot == null) {
+                    WeatherAlertService.fetchLiveWeatherAndEvaluate(
+                        alertasStore = alertasStore,
+                        parcelas = parcelasStore.toList()
+                    )
+                }
                 call.respond(alertasStore)
             }
 
@@ -1330,22 +1778,29 @@ fun main() {
 
             // --- NUEVO: API METEOROLÓGICA Y ALERTAS CLIMÁTICAS (RN-M-08) ---
             get("/clima/verificar") {
-                val nuevasAlertas = mutableListOf<AlertaClimatica>()
-                for (parcela in parcelasStore) {
-                    val alerta = AlertaClimatica(
-                        id = "AL-${System.currentTimeMillis()}-${parcela.id}",
-                        titulo = "Alerta de Lluvia en ${parcela.nombre}",
-                        mensaje = "Se pronostican precipitaciones en la comunidad ${parcela.comunidad} (Parcela ${parcela.nombre}). Protege el café en secado.",
-                        tipo = "Climatica",
-                        fecha = "Actualizado en tiempo real",
-                        parcelaId = parcela.id
+                val lat = call.parameters["lat"]
+                val lon = call.parameters["lon"]
+                val clientIp = call.request.header("X-Forwarded-For")?.split(",")?.firstOrNull()?.trim()
+                    ?: call.request.local.remoteHost
+                val snapshot = WeatherAlertService.fetchLiveWeatherAndEvaluate(
+                    latParam = lat,
+                    lonParam = lon,
+                    clientIp = clientIp,
+                    alertasStore = alertasStore,
+                    parcelas = parcelasStore.toList()
+                )
+                call.respond(
+                    mapOf(
+                        "success" to true,
+                        "ubicacion" to snapshot.location,
+                        "temperatura" to snapshot.temperature,
+                        "humedad" to snapshot.humidity,
+                        "precipitacionMm" to snapshot.precipitation,
+                        "condicion" to snapshot.conditionLabel,
+                        "alertasGeneradas" to alertasStore.size,
+                        "alertas" to alertasStore
                     )
-                    if (!alertasStore.any { it.parcelaId == parcela.id }) {
-                        alertasStore.add(alerta)
-                        nuevasAlertas.add(alerta)
-                    }
-                }
-                call.respond(mapOf("success" to true, "alertasGeneradas" to nuevasAlertas.size, "alertas" to alertasStore))
+                )
             }
 
             // --- NUEVO: MOTOR DE PRORRATEO Y PRECIOS ÉTICOS (RN-W-06 & RN-W-07) ---
@@ -1469,66 +1924,18 @@ fun main() {
             }
 
             get("/api/weather") {
-                var lat = call.parameters["lat"]
-                var lon = call.parameters["lon"]
-                var locationName: String? = null
-
-                val client = HttpClient(CIO)
-                try {
-                    if (lat.isNullOrBlank() || lon.isNullOrBlank()) {
-                        // Geolocalización IP automática si no se envían coordenadas GPS
-                        try {
-                            val clientIp = call.request.header("X-Forwarded-For")?.split(",")?.firstOrNull()?.trim()
-                                ?: call.request.local.remoteHost
-                            val ipUrl = if (clientIp.isNotBlank() && clientIp != "127.0.0.1" && clientIp != "0:0:0:0:0:0:0:1") {
-                                "http://ip-api.com/json/$clientIp?lang=es"
-                            } else {
-                                "http://ip-api.com/json/?lang=es"
-                            }
-                            val ipJsonString: String = client.get(ipUrl).body()
-                            val ipObj = Json.parseToJsonElement(ipJsonString).jsonObject
-                            if (ipObj["status"]?.jsonPrimitive?.contentOrNull == "success") {
-                                lat = ipObj["lat"]?.jsonPrimitive?.doubleOrNull?.toString()
-                                lon = ipObj["lon"]?.jsonPrimitive?.doubleOrNull?.toString()
-                                val city = ipObj["city"]?.jsonPrimitive?.contentOrNull
-                                val region = ipObj["regionName"]?.jsonPrimitive?.contentOrNull
-                                if (!city.isNullOrBlank()) {
-                                    locationName = if (!region.isNullOrBlank()) "$city, $region" else city
-                                }
-                            }
-                        } catch (_: Exception) {}
-                    }
-
-                    val finalLat = lat ?: "20.0833"
-                    val finalLon = lon ?: "-98.3667"
-
-                    val weatherJsonString: String = client.get("https://api.open-meteo.com/v1/forecast?latitude=$finalLat&longitude=$finalLon&current=temperature_2m,relative_humidity_2m,precipitation,weather_code").body()
-                    
-                    if (locationName.isNullOrBlank()) {
-                        try {
-                            val geoJsonString: String = client.get("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$finalLat&longitude=$finalLon&localityLanguage=es").body()
-                            val geoObj = Json.parseToJsonElement(geoJsonString).jsonObject
-                            val city = geoObj["city"]?.jsonPrimitive?.contentOrNull
-                                ?: geoObj["locality"]?.jsonPrimitive?.contentOrNull
-                            val state = geoObj["principalSubdivision"]?.jsonPrimitive?.contentOrNull ?: ""
-                            if (!city.isNullOrBlank()) {
-                                locationName = if (state.isNotBlank()) "$city, $state" else city
-                            }
-                        } catch (_: Exception) {}
-                    }
-
-                    val finalLocation = locationName ?: "Tu Ubicación Actual"
-
-                    val weatherObj = Json.parseToJsonElement(weatherJsonString).jsonObject.toMutableMap()
-                    weatherObj["location"] = JsonPrimitive(finalLocation)
-                    val resultJson = JsonObject(weatherObj).toString()
-
-                    call.respondText(resultJson, ContentType.Application.Json)
-                } catch (e: Exception) {
-                    call.respondText("{\"location\":\"Tu Ubicación Actual\",\"current\":{\"temperature_2m\":20.0,\"relative_humidity_2m\":65,\"precipitation\":0.0,\"weather_code\":1}}", ContentType.Application.Json)
-                } finally {
-                    client.close()
-                }
+                val lat = call.parameters["lat"]
+                val lon = call.parameters["lon"]
+                val clientIp = call.request.header("X-Forwarded-For")?.split(",")?.firstOrNull()?.trim()
+                    ?: call.request.local.remoteHost
+                val snapshot = WeatherAlertService.fetchLiveWeatherAndEvaluate(
+                    latParam = lat,
+                    lonParam = lon,
+                    clientIp = clientIp,
+                    alertasStore = alertasStore,
+                    parcelas = parcelasStore.toList()
+                )
+                call.respondText(snapshot.rawJson, ContentType.Application.Json)
             }
 
             // --- NUEVO: CERTIFICADOS Y FICHAS TÉCNICAS (RN-W-10) ---
@@ -1549,55 +1956,174 @@ fun main() {
                 )
             }
 
-            // --- NUEVO: GESTIÓN DE COMUNIDADES (RN-W-03) ---
+            // --- NUEVO: GESTIÓN DE CAMPO Y COMUNIDADES (RN-W-03) ---
             get("/admin/comunidades") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
                     call.respondRedirect("/login")
                     return@get
                 }
+                val msg = call.parameters["msg"]
+                val totalHectareas = parcelasStore.sumOf { it.superficieHectareas }
+                val productoresUnicos = parcelasStore.map { it.productorUsername.trim() }.filter { it.isNotBlank() }.distinct().size
+                val comunidadesDatalist = comunidadesStore.joinToString("") { "<option value=\"${it.nombre}\">" }
+
                 val content = """
-                    <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🏡 Gestión de Comunidades y Parcelas</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Panel exclusivo del Administrador para registrar comunidades y asociar parcelas con altitud y variedad.</p>
-                    </div>
-                    
-                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
-                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nueva Comunidad</h3>
-                        <form method="POST" action="/admin/comunidades/crear">
-                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Nombre de la Comunidad:</label>
-                            <input type="text" name="nombre" placeholder="Ej. Comunidad El Progreso" required />
-                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin: 12px 0 6px 0;">Región:</label>
-                            <input type="text" name="region" placeholder="Ej. Zona Sur" required />
-                            <button type="submit" class="btn" style="margin-top: 15px;">Guardar Comunidad</button>
-                        </form>
+                    <div style="margin-bottom: 20px;">
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🏡 Gestión de Campo: Comunidades, Productores y Parcelas (RN-W-03)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Registro de comunidades cafeteras, productores titulares y parcelas con coordenadas GPS, superficie, altitud y variedades cultivadas.</p>
                     </div>
 
-                    <div class="card">
-                        <h3 style="margin-top: 0; color: #2C1E16;">Comunidades Registradas (${comunidadesStore.size})</h3>
-                        <table>
-                            <tr><th>ID</th><th>Nombre</th><th>Región</th></tr>
-                            ${comunidadesStore.joinToString("") { "<tr><td>${it.id}</td><td><b>${it.nombre}</b></td><td>${it.region}</td></tr>" }}
-                        </table>
+                    ${if (msg != null) "<div style='background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; padding: 12px 16px; border-radius: 12px; margin-bottom: 20px; font-weight: 600;'>✓ $msg</div>" else ""}
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                        <div class="card" style="margin-bottom: 0; padding: 20px;">
+                            <h3>Comunidades</h3>
+                            <p>${comunidadesStore.size}</p>
+                        </div>
+                        <div class="card" style="margin-bottom: 0; padding: 20px;">
+                            <h3>Parcelas Registradas</h3>
+                            <p>${parcelasStore.size}</p>
+                        </div>
+                        <div class="card" style="margin-bottom: 0; padding: 20px;">
+                            <h3>Superficie Total</h3>
+                            <p>${String.format(java.util.Locale.US, "%.1f", totalHectareas)} ha</p>
+                        </div>
+                        <div class="card" style="margin-bottom: 0; padding: 20px;">
+                            <h3>Productores Activos</h3>
+                            <p>$productoresUnicos</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; margin-bottom: 25px;">
+                        <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0; margin-bottom:0;">
+                            <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nueva Comunidad</h3>
+                            <form method="POST" action="/admin/comunidades/crear">
+                                <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Nombre de la Comunidad:</label>
+                                <input type="text" name="nombre" placeholder="Ej. Comunidad El Progreso" required />
+                                <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin: 12px 0 6px 0;">Región / Municipio:</label>
+                                <input type="text" name="region" placeholder="Ej. Sierra Norte / Tulancingo" required />
+                                <button type="submit" class="btn" style="margin-top: 15px;">Guardar Comunidad</button>
+                            </form>
+                        </div>
+
+                        <div class="card" style="margin-bottom:0;">
+                            <h3 style="margin-top: 0; color: #2C1E16;">Comunidades Registradas (${comunidadesStore.size})</h3>
+                            <table>
+                                <tr><th>ID</th><th>Nombre</th><th>Región</th></tr>
+                                ${if(comunidadesStore.isEmpty()) "<tr><td colspan='3' style='text-align:center; color:#64748B;'>Sin comunidades registradas</td></tr>" else comunidadesStore.joinToString("") { "<tr><td>${it.id}</td><td><b>${it.nombre}</b></td><td>${it.region}</td></tr>" }}
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card" style="background: #F8FAFC; border: 1px solid #CBD5E1;">
+                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Parcela y Productor (RN-W-03)</h3>
+                        <form method="POST" action="/admin/parcelas/crear">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Nombre de la Parcela:</label>
+                                    <input type="text" name="nombreParcela" placeholder="Ej. Parcela El Mirador" required />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Productor Titular:</label>
+                                    <input type="text" name="productor" placeholder="Ej. Juan Pérez" required />
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 12px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Comunidad:</label>
+                                    <input type="text" name="comunidad" list="comunidadesList" placeholder="Ej. Comunidad Alta Vista" required />
+                                    <datalist id="comunidadesList">$comunidadesDatalist</datalist>
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Altitud (msnm):</label>
+                                    <input type="number" name="altitud" value="1550" min="100" max="3000" required />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Superficie (Hectáreas):</label>
+                                    <input type="number" step="0.1" name="superficie" value="2.5" min="0.1" required />
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; margin-top: 12px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Variedad Cultivada:</label>
+                                    <select name="variedad">
+                                        <option value="Caturra">Caturra</option>
+                                        <option value="Typica">Typica</option>
+                                        <option value="Arábiga">Arábiga</option>
+                                        <option value="Bourbon">Bourbon</option>
+                                        <option value="Geisha">Geisha</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Coordenadas GPS (Lat, Lon):</label>
+                                    <div style="display: flex; gap: 8px;">
+                                        <input type="text" id="gpsField" name="gps" value="20.0854, -98.3650" required />
+                                        <button type="button" onclick="capturarGps()" class="btn" style="background: #285443; white-space: nowrap; padding: 10px 14px; font-size: 12px;">📍 Usar GPS</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn" style="margin-top: 15px;">Registrar Parcela Oficial</button>
+                        </form>
                     </div>
 
                     <div class="card" style="margin-top: 25px;">
                         <h3 style="margin-top: 0; color: #2C1E16;">Parcelas Asociadas (${parcelasStore.size})</h3>
                         <table>
-                            <tr><th>ID</th><th>Nombre Parcela</th><th>Comunidad</th><th>Variedad</th><th>Altitud</th></tr>
-                            ${parcelasStore.joinToString("") { "<tr><td>${it.id}</td><td><b>${it.nombre}</b></td><td>${it.comunidad}</td><td>${it.variedad}</td><td>${it.altitud} msnm</td></tr>" }}
+                            <tr><th>ID</th><th>Parcela</th><th>Productor</th><th>Comunidad</th><th>Variedad</th><th>Altitud</th><th>Superficie</th><th>GPS</th></tr>
+                            ${if(parcelasStore.isEmpty()) "<tr><td colspan='8' style='text-align:center; color:#64748B;'>Sin parcelas registradas aún</td></tr>" else parcelasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.nombre}</td><td>${it.productorUsername}</td><td>${it.comunidad}</td><td>${it.variedad}</td><td>${it.altitud} msnm</td><td>${it.superficieHectareas} ha</td><td><code>${it.coordenadasGps}</code></td></tr>" }}
                         </table>
                     </div>
+
+                    <script>
+                        function capturarGps() {
+                            if (!navigator.geolocation) {
+                                alert('Tu navegador no soporta geolocalización GPS.');
+                                return;
+                            }
+                            navigator.geolocation.getCurrentPosition(function(pos) {
+                                document.getElementById('gpsField').value = pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5);
+                            }, function() {
+                                alert('No se pudo obtener el GPS. Verifica los permisos de ubicación.');
+                            });
+                        }
+                    </script>
                 """.trimIndent()
-                call.respondText(renderWebPage("Comunidades", "/admin/comunidades", session.name, content), ContentType.Text.Html)
+                call.respondText(renderWebPage("Gestión de Campo", "/admin/comunidades", session.name, content), ContentType.Text.Html)
             }
             post("/admin/comunidades/crear") {
                 val params = call.receiveParameters()
-                val nombre = params["nombre"] ?: "Comunidad Nueva"
-                val region = params["region"] ?: "Zona General"
+                val nombre = params["nombre"]?.trim()?.takeIf { it.isNotBlank() } ?: "Comunidad Nueva"
+                val region = params["region"]?.trim()?.takeIf { it.isNotBlank() } ?: "Zona General"
                 val nueva = Comunidad(id = "C-${System.currentTimeMillis()}", nombre = nombre, region = region)
                 comunidadesStore.add(nueva)
-                call.respondRedirect("/admin/comunidades")
+                DatabaseManager.saveComunidad(nueva)
+                call.respondRedirect("/admin/comunidades?msg=Comunidad+registrada+exitosamente")
+            }
+
+            post("/admin/parcelas/crear") {
+                val params = call.receiveParameters()
+                val nombre = params["nombreParcela"]?.trim()?.takeIf { it.isNotBlank() } ?: "Parcela Nueva"
+                val productor = params["productor"]?.trim()?.takeIf { it.isNotBlank() } ?: "Productor Finca"
+                val comunidad = params["comunidad"]?.trim()?.takeIf { it.isNotBlank() } ?: "Comunidad Central"
+                val altitud = params["altitud"]?.toDoubleOrNull() ?: 1500.0
+                val superficie = params["superficie"]?.toDoubleOrNull() ?: 2.0
+                val variedad = params["variedad"] ?: "Caturra"
+                val gps = params["gps"]?.trim()?.takeIf { it.isNotBlank() } ?: "20.0854, -98.3650"
+
+                val nuevaParcela = Parcela(
+                    id = "P-${System.currentTimeMillis()}",
+                    nombre = nombre,
+                    comunidad = comunidad,
+                    altitud = altitud,
+                    superficieHectareas = superficie,
+                    coordenadasGps = gps,
+                    variedad = variedad,
+                    productorUsername = productor
+                )
+                parcelasStore.add(nuevaParcela)
+                DatabaseManager.saveParcela(nuevaParcela)
+                call.respondRedirect("/admin/comunidades?msg=Parcela+registrada+exitosamente")
             }
 
             get("/comunidades") {
@@ -1606,6 +2132,7 @@ fun main() {
             post("/comunidades") {
                 val comunidad = call.receive<Comunidad>()
                 comunidadesStore.add(comunidad)
+                DatabaseManager.saveComunidad(comunidad)
                 call.respond(mapOf("success" to true, "message" to "Comunidad registrada exitosamente"))
             }
 
@@ -1670,6 +2197,7 @@ fun main() {
                     microLoteIds = if (ids.isNotEmpty()) ids else listOf("ML-DEMO-1", "ML-DEMO-2")
                 )
                 macroLotesStore.add(macro)
+                DatabaseManager.saveMacroLote(macro)
                 call.respondRedirect("/admin/macrolotes")
             }
 
@@ -1692,6 +2220,7 @@ fun main() {
                     microLoteIds = ids
                 )
                 macroLotesStore.add(nuevoMacroLote)
+                DatabaseManager.saveMacroLote(nuevoMacroLote)
 
                 call.respond(mapOf("success" to true, "message" to "Macro-lote consolidado exitosamente", "macroLote" to nuevoMacroLote))
             }
@@ -1713,6 +2242,7 @@ fun main() {
             post("/ventas") {
                 val venta = call.receive<Venta>()
                 ventasStore.add(venta)
+                DatabaseManager.saveVenta(venta)
                 call.respond(mapOf("success" to true, "message" to "Venta registrada exitosamente"))
             }
 
@@ -2211,66 +2741,125 @@ fun main() {
                     call.respondRedirect("/login")
                     return@get
                 }
-                val totalKgRegistered = cosechasStore.sumOf { it.kilogramos }.coerceAtLeast(100.0)
+                val totalKgRegistered = cosechasStore.sumOf { it.kilogramos }.takeIf { it > 0 } ?: 100.0
+                val totalVentasMonto = ventasStore.sumOf { it.importeTotal }.takeIf { it > 0 } ?: 18500.0
+                val prorrateoRows = if (cosechasStore.isEmpty()) {
+                    "<tr><td colspan='4' style='text-align:center; color:#64748B;'>Registra lotes de cosecha para calcular automáticamente el prorrateo por productor.</td></tr>"
+                } else {
+                    val kgSum = cosechasStore.sumOf { it.kilogramos }.coerceAtLeast(1.0)
+                    cosechasStore.groupBy { it.productorUsername }.entries.joinToString("") { (prod, lotes) ->
+                        val kgProd = lotes.sumOf { it.kilogramos }
+                        val pct = (kgProd / kgSum) * 100.0
+                        val pago = totalVentasMonto * (pct / 100.0)
+                        "<tr><td><b>$prod</b></td><td>${String.format(java.util.Locale.US, "%.1f", kgProd)} kg</td><td>${String.format(java.util.Locale.US, "%.1f", pct)}%</td><td><b>${'$'}${String.format(java.util.Locale.US, "%,.2f", pago)} MXN</b></td></tr>"
+                    }
+                }
+
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Prorrateo de Ganancias & Motor de Precio Ético (RN-W-07)</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Calculadora interactiva de costos operativos, ingreso digno familiar y precio mínimo justo por kilogramo.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Cotizador Interactivo, Precio Ético (RN-W-07) & Prorrateo (RN-W-06)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Calcula al instante costos operativos detallados (jornales, insumos, transporte), margen comercial, precio mínimo ético por kg y descarga la cotización oficial en PDF.</p>
                     </div>
                     
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;">
+                    <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; margin-bottom: 25px;">
                         <div class="card">
-                            <h3 style="color: #2C1E16; margin-top:0;">🧮 Parámetros de Cálculo</h3>
-                            <div style="margin-bottom: 14px;">
-                                <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Costos Operativos Totales (Jornales, Insumos, Secado) (MXN):</label>
-                                <input type="number" id="costosOp" value="3500" oninput="calcularPrecioEtico()" />
+                            <h3 style="color: #2C1E16; margin-top:0;">🧮 Parámetros de Cotización (RN-W-07)</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Kilogramos a Cotizar (kg):</label>
+                                    <input type="number" step="0.5" min="1" id="kgTotales" value="$totalKgRegistered" oninput="calcularPrecioEtico()" />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Margen Comercial (%):</label>
+                                    <input type="number" step="0.5" min="0" max="100" id="margenPct" value="15" oninput="calcularPrecioEtico()" />
+                                </div>
                             </div>
-                            <div style="margin-bottom: 14px;">
-                                <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Ingreso Digno Familiar Deseado (MXN):</label>
-                                <input type="number" id="ingresoDigno" value="4200" oninput="calcularPrecioEtico()" />
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Jornales / Mano de Obra (MXN):</label>
+                                    <input type="number" step="50" min="0" id="costoJornales" value="2200" oninput="calcularPrecioEtico()" />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Insumos y Beneficio/Secado (MXN):</label>
+                                    <input type="number" step="50" min="0" id="costoInsumos" value="900" oninput="calcularPrecioEtico()" />
+                                </div>
                             </div>
-                            <div style="margin-bottom: 14px;">
-                                <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Kilogramos Totales de Café Disponibles (kg):</label>
-                                <input type="number" id="kgTotales" value="$totalKgRegistered" oninput="calcularPrecioEtico()" />
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Transporte y Logística (MXN):</label>
+                                    <input type="number" step="50" min="0" id="costoTransporte" value="400" oninput="calcularPrecioEtico()" />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Ingreso Digno Familiar (MXN):</label>
+                                    <input type="number" step="100" min="0" id="ingresoDigno" value="4200" oninput="calcularPrecioEtico()" />
+                                </div>
                             </div>
                         </div>
 
                         <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
                             <h3 style="color: #1B4D3E; margin-top:0;">📊 Resultado y Desglose Ético</h3>
-                            <p style="font-size: 14px; color: #166534; line-height: 1.8;">
-                                <b>Inversión Total Requerida:</b> <span id="resInversion">\$7,700.00 MXN</span><br>
-                                <b>Margen Comercial (15%):</b> <span id="resMargen">\$1,155.00 MXN</span><br>
-                                <b>Ingreso Total Estimado:</b> <span id="resTotal">\$8,855.00 MXN</span>
+                            <p style="font-size: 14px; color: #166534; line-height: 1.9;">
+                                <b>Costos Operativos (Jornales + Insumos + Transp.):</b> <span id="resOperativos">${'$'}3,500.00 MXN</span><br>
+                                <b>Inversión Total (Costos + Ingreso Digno):</b> <span id="resInversion">${'$'}7,700.00 MXN</span><br>
+                                <b>Costo Base por Kg:</b> <span id="resCostoKg">${'$'}77.00 MXN / kg</span><br>
+                                <b>Margen Comercial (<span id="resMargenLbl">15</span>%):</b> <span id="resMargen">${'$'}1,155.00 MXN</span><br>
+                                <b>Total de Venta Ética Estimado:</b> <span id="resTotal" style="font-weight:bold;">${'$'}8,855.00 MXN</span>
                             </p>
-                            <hr style="border:0; border-top: 1px solid #BBF7D0; margin: 20px 0;">
-                            <p style="font-size: 14px; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px;">Precio Mínimo Recomendado por Kg:</p>
-                            <p id="resPrecioKg" style="font-size: 32px; color: #1B4D3E; font-weight: bold;">\$88.55 MXN / kg</p>
-                            <div style="margin-top: 20px;">
-                                <a href="/admin/download/contrato" class="btn">📥 Descargar Cotización en PDF</a>
+                            <hr style="border:0; border-top: 1px solid #BBF7D0; margin: 16px 0;">
+                            <p style="font-size: 12px; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px;">Precio Mínimo Ético Recomendado por Kg:</p>
+                            <p id="resPrecioKg" style="font-size: 32px; color: #1B4D3E; font-weight: bold; margin: 0 0 18px 0;">${'$'}88.55 MXN / kg</p>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <a id="btnCotizacionPdf" href="/admin/download/cotizacion" class="btn">📥 Descargar Cotización PDF</a>
+                                <a href="/admin/download/contrato" class="btn" style="background: #285443;">📑 Descargar Contrato PDF</a>
                             </div>
                         </div>
                     </div>
 
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #1B4D3E;">🤝 Prorrateo Comunitario Proporcional (RN-W-06)</h3>
+                        <p style="font-size: 13px; color: #64748B; margin-top: 4px;">Distribución proporcional basada en los kilogramos reales aportados en <b>Lotes y Cosecha</b> (Base de reparto: ${'$'}${String.format(java.util.Locale.US, "%,.2f", totalVentasMonto)} MXN).</p>
+                        <table>
+                            <tr><th>Productor</th><th>Kg Aportados</th><th>Participación (%)</th><th>Ingreso Correspondiente</th></tr>
+                            $prorrateoRows
+                        </table>
+                    </div>
+
                     <script>
                         function calcularPrecioEtico() {
-                            const costos = parseFloat(document.getElementById('costosOp').value) || 0;
+                            const jornales = parseFloat(document.getElementById('costoJornales').value) || 0;
+                            const insumos = parseFloat(document.getElementById('costoInsumos').value) || 0;
+                            const transporte = parseFloat(document.getElementById('costoTransporte').value) || 0;
                             const digno = parseFloat(document.getElementById('ingresoDigno').value) || 0;
-                            const kg = parseFloat(document.getElementById('kgTotales').value) || 1;
-                            
-                            const inversion = costos + digno;
-                            const margen = inversion * 0.15;
+                            const kg = Math.max(parseFloat(document.getElementById('kgTotales').value) || 1, 1);
+                            const margenPct = Math.max(parseFloat(document.getElementById('margenPct').value) || 0, 0);
+
+                            const operativos = jornales + insumos + transporte;
+                            const inversion = operativos + digno;
+                            const costoKg = inversion / kg;
+                            const margen = inversion * (margenPct / 100.0);
                             const totalVenta = inversion + margen;
                             const precioKg = totalVenta / kg;
-                            
-                            document.getElementById('resInversion').innerText = '\$' + inversion.toLocaleString('es-MX', {minimumFractionDigits: 2}) + ' MXN';
-                            document.getElementById('resMargen').innerText = '\$' + margen.toLocaleString('es-MX', {minimumFractionDigits: 2}) + ' MXN';
-                            document.getElementById('resTotal').innerText = '\$' + totalVenta.toLocaleString('es-MX', {minimumFractionDigits: 2}) + ' MXN';
-                            document.getElementById('resPrecioKg').innerText = '\$' + precioKg.toFixed(2) + ' MXN / kg';
+
+                            document.getElementById('resOperativos').innerText = '${'$'}' + operativos.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
+                            document.getElementById('resInversion').innerText = '${'$'}' + inversion.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
+                            document.getElementById('resCostoKg').innerText = '${'$'}' + costoKg.toFixed(2) + ' MXN / kg';
+                            document.getElementById('resMargenLbl').innerText = margenPct.toFixed(1).replace(/\.0$/, '');
+                            document.getElementById('resMargen').innerText = '${'$'}' + margen.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
+                            document.getElementById('resTotal').innerText = '${'$'}' + totalVenta.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
+                            document.getElementById('resPrecioKg').innerText = '${'$'}' + precioKg.toFixed(2) + ' MXN / kg';
+
+                            var pdfUrl = '/admin/download/cotizacion?jornales=' + encodeURIComponent(jornales) +
+                                '&insumos=' + encodeURIComponent(insumos) +
+                                '&transporte=' + encodeURIComponent(transporte) +
+                                '&ingresoDigno=' + encodeURIComponent(digno) +
+                                '&kg=' + encodeURIComponent(kg) +
+                                '&margen=' + encodeURIComponent(margenPct);
+                            document.getElementById('btnCotizacionPdf').setAttribute('href', pdfUrl);
                         }
                         document.addEventListener("DOMContentLoaded", calcularPrecioEtico);
                     </script>
                 """.trimIndent()
-                call.respondText(renderWebPage("Prorrateo y Precios", "/admin/financiero", session.name, content), ContentType.Text.Html)
+                call.respondText(renderWebPage("Cotizador y Precio Ético", "/admin/financiero", session.name, content), ContentType.Text.Html)
             }
 
             get("/admin/ventas") {
@@ -2279,21 +2868,88 @@ fun main() {
                     call.respondRedirect("/login")
                     return@get
                 }
+                val msg = call.parameters["msg"]
+                val macroOptions = macroLotesStore.joinToString("") { "<option value=\"${it.codigo}\">${it.codigo} (${it.variedad})</option>" }
+                val compradorOptions = compradoresB2BStore.joinToString("") { "<option value=\"${it.razonSocial}\">" }
+                val totalVentasMonto = ventasStore.sumOf { it.importeTotal }
+                val rowsHtml = if (ventasStore.isEmpty()) {
+                    "<tr><td colspan='7' style='text-align:center; color:#64748B; padding: 18px;'>Sin ventas registradas aún. Registra una venta arriba para generar su factura en PDF.</td></tr>"
+                } else {
+                    ventasStore.reversed().joinToString("") {
+                        "<tr><td><b>${it.id}</b></td><td>${it.macroLoteId}</td><td>${it.compradorUsername}</td><td>${it.kgVendidos} kg</td><td><b>${'$'}${String.format(java.util.Locale.US, "%,.2f", it.importeTotal)} MXN</b></td><td>${it.fecha}</td><td><a href='/admin/download/factura?ventaId=${it.id}' class='btn' style='padding: 6px 12px; font-size: 12px; background: #285443;'>🧾 Factura PDF</a></td></tr>"
+                    }
+                }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">📄 Registro de Ventas y Fichas Técnicas</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Control comercial de ventas concretadas y certificados de trazabilidad con QR.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🧾 Registro de Ventas, Facturación y Contratos</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Control comercial de ventas concretadas y descarga inmediata de facturas y contratos en PDF.</p>
+                    </div>
+
+                    ${if (msg != null) "<div style='background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; padding: 12px 16px; border-radius: 12px; margin-bottom: 20px; font-weight: 600;'>✓ $msg</div>" else ""}
+
+                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nueva Venta Comercial</h3>
+                        <form method="POST" action="/admin/ventas/crear">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Lote / Macro-lote:</label>
+                                    <input type="text" name="macroLoteId" list="macroList" placeholder="Ej. MACRO-2026" required />
+                                    <datalist id="macroList">$macroOptions</datalist>
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Comprador / Cliente:</label>
+                                    <input type="text" name="comprador" list="compList" placeholder="Ej. Café Global Imports S.A." required />
+                                    <datalist id="compList">$compradorOptions</datalist>
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Kilogramos Vendidos (kg):</label>
+                                    <input type="number" step="0.5" min="1" name="kgVendidos" value="100" required />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Precio por Kilogramo (MXN):</label>
+                                    <input type="number" step="0.5" min="1" name="precioKg" value="185" required />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn" style="margin-top: 15px;">Registrar Venta y Habilitar Factura PDF</button>
+                        </form>
                     </div>
                     
                     <div class="card">
-                        <h3 style="margin-top: 0; color: #2C1E16;">Ventas Registradas (${ventasStore.size})</h3>
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                            <h3 style="margin: 0; color: #2C1E16;">Ventas Registradas (${ventasStore.size}) • Total: ${'$'}${String.format(java.util.Locale.US, "%,.2f", totalVentasMonto)} MXN</h3>
+                            <a href="/admin/download/contrato" class="btn" style="padding: 8px 14px; font-size: 12px; background: #C67C4E;">📑 Descargar Contrato PDF</a>
+                        </div>
                         <table>
-                            <tr><th>ID Venta</th><th>Macro-lote</th><th>Comprador</th><th>Kg Vendidos</th><th>Importe Total</th></tr>
-                            ${ventasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.macroLoteId}</td><td>${it.compradorUsername}</td><td>${it.kgVendidos} kg</td><td><b>\$${it.importeTotal} MXN</b></td></tr>" }}
+                            <tr><th>ID Venta</th><th>Lote</th><th>Comprador</th><th>Kg Vendidos</th><th>Importe Total</th><th>Fecha</th><th>Documento</th></tr>
+                            $rowsHtml
                         </table>
                     </div>
                 """.trimIndent()
-                call.respondText(renderWebPage("Registro de Ventas", "/admin/ventas", session.name, content), ContentType.Text.Html)
+                call.respondText(renderWebPage("Ventas y Facturas", "/admin/ventas", session.name, content), ContentType.Text.Html)
+            }
+
+            post("/admin/ventas/crear") {
+                val params = call.receiveParameters()
+                val macroLoteId = params["macroLoteId"]?.trim()?.takeIf { it.isNotBlank() } ?: "MACRO-2026"
+                val comprador = params["comprador"]?.trim()?.takeIf { it.isNotBlank() } ?: "Cliente Directo"
+                val kg = params["kgVendidos"]?.toDoubleOrNull() ?: 100.0
+                val precioKg = params["precioKg"]?.toDoubleOrNull() ?: 185.0
+                val importeTotal = kg * precioKg
+                val fecha = java.time.LocalDate.now().toString()
+                val venta = Venta(
+                    id = "VTA-${System.currentTimeMillis().toString().takeLast(6)}",
+                    macroLoteId = macroLoteId,
+                    compradorUsername = comprador,
+                    kgVendidos = kg,
+                    precioKg = precioKg,
+                    importeTotal = importeTotal,
+                    fecha = fecha
+                )
+                ventasStore.add(venta)
+                DatabaseManager.saveVenta(venta)
+                call.respondRedirect("/admin/ventas?msg=Venta+${venta.id}+registrada+correctamente")
             }
 
             get("/admin/reportes") {
@@ -2302,60 +2958,119 @@ fun main() {
                     call.respondRedirect("/login")
                     return@get
                 }
-                if (alertasStore.isEmpty()) {
-                    alertasStore.add(
-                        AlertaClimatica(
-                            id = "ALERT-${System.currentTimeMillis()}",
-                            titulo = "⚠️ Alerta de Lluvia y Humedad Alta",
-                            mensaje = "Se detecta 84% de humedad ambiental en la sierra. Se recomienda proteger el café en camas africanas de secado.",
-                            tipo = "Climatica",
-                            fecha = "2026-11-27"
-                        )
+                val forceRefresh = call.parameters["refresh"] == "1"
+                val snapshot = if (forceRefresh || WeatherAlertService.lastSnapshot == null) {
+                    val clientIp = call.request.header("X-Forwarded-For")?.split(",")?.firstOrNull()?.trim()
+                        ?: call.request.local.remoteHost
+                    WeatherAlertService.fetchLiveWeatherAndEvaluate(
+                        clientIp = clientIp,
+                        alertasStore = alertasStore,
+                        parcelas = parcelasStore.toList()
                     )
+                } else {
+                    WeatherAlertService.lastSnapshot!!
                 }
-                val totalKg = cosechasStore.sumOf { it.kilogramos }.coerceAtLeast(8450.0)
+
+                val totalKg = cosechasStore.sumOf { it.kilogramos }
+                val totalLotes = cosechasStore.size
+                val totalParcelas = parcelasStore.size
+                val totalVentas = ventasStore.size
+                val alertasHtml = if (alertasStore.isEmpty()) {
+                    "<p style='color: #166534; font-weight: 600;'>✓ Clima favorable en ${snapshot.location} (${snapshot.temperature} °C, ${snapshot.humidity}% humedad, ${snapshot.precipitation} mm lluvia). No hay alertas activas en este momento.</p>"
+                } else {
+                    alertasStore.joinToString("") {
+                        """
+                        <div style="background: #FFFFFF; border-left: 4px solid #EA580C; padding: 12px 16px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <b style="color: #9A3412;">${it.titulo}</b>
+                                <span style="background: #FFEDD5; color: #9A3412; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: bold;">${it.tipo} • ${it.fecha}</span>
+                            </div>
+                            <p style="margin: 6px 0 0 0; font-size: 13px; color: #475569;">${it.mensaje}</p>
+                        </div>
+                        """.trimIndent()
+                    }
+                }
+
                 val content = """
-                    <h1>📊 Reportes Administrativos, KPIs y Documentación (Secciones 3.3 & 3.9)</h1>
-                    <p>Supervisión de acopio, producción, variación mensual y repositorio de descarga de contratos y certificados oficiales.</p>
+                    <div style="margin-bottom: 20px;">
+                        <h1 style="margin: 0; color: #1B4D3E; font-size: 26px;">📊 Reportes, Descarga de Documentos y Alertas Climáticas</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Supervisión en tiempo real de producción, exportación oficial en PDF/CSV y monitoreo meteorológico automático.</p>
+                    </div>
                     
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 25px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 25px;">
                         <div class="card" style="margin-bottom:0;">
-                            <h3>Producción Total</h3>
-                            <p>${totalKg} kg</p>
+                            <h3>Producción Registrada</h3>
+                            <p>${String.format(java.util.Locale.US, "%,.1f", totalKg)} kg</p>
                         </div>
                         <div class="card" style="margin-bottom:0;">
-                            <h3>Lotes Activos</h3>
-                            <p>${microlotesStore.size.coerceAtLeast(12)}</p>
+                            <h3>Lotes Registrados</h3>
+                            <p>$totalLotes</p>
                         </div>
                         <div class="card" style="margin-bottom:0;">
-                            <h3>Variación Mensual</h3>
-                            <p style="color: #2D7D46;">+14.2%</p>
+                            <h3>Parcelas Activas</h3>
+                            <p>$totalParcelas</p>
+                        </div>
+                        <div class="card" style="margin-bottom:0;">
+                            <h3>Ventas Realizadas</h3>
+                            <p>$totalVentas</p>
                         </div>
                     </div>
 
                     <div class="card">
-                        <h3 style="color: #1B4D3E; margin-top:0;">📥 Exportación & Repositorio de Documentos</h3>
-                        <p style="font-size: 13px; color: #64748B;">Descarga directa de documentación oficial, contractual y técnica validada por transacciones.</p>
+                        <h3 style="color: #1B4D3E; margin-top:0;">📥 Descarga de Documentos Oficiales (PDF y CSV reales)</h3>
+                        <p style="font-size: 13px; color: #64748B;">Generación directa desde el servidor con los datos reales registrados en la plataforma.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 15px;">
-                            <a href="/admin/reportes/csv" class="btn">📥 Descargar Reporte CSV / Excel</a>
+                            <a href="/admin/download/factura" class="btn" style="background: #1B4D3E;">🧾 Descargar Factura PDF</a>
                             <a href="/admin/download/contrato" class="btn" style="background: #C67C4E;">📑 Descargar Contrato PDF</a>
-                            <a href="/admin/download/certificado" class="btn" style="background: #2563EB;">🏅 Descargar Certificado SCA</a>
+                            <a href="/admin/download/certificado" class="btn" style="background: #2563EB;">🏅 Descargar Certificado SCA PDF</a>
+                            <a href="/admin/download/cotizacion" class="btn" style="background: #7C3AED;">💰 Descargar Cotización PDF</a>
+                            <a href="/admin/reportes/csv" class="btn" style="background: #2D7D46;">📥 Descargar Reporte CSV / Excel</a>
                         </div>
                     </div>
 
-                    <div class="card" style="background: #FFF7ED; border: 1px solid #FFEDD5;">
-                        <h3 style="color: #C2410C; margin-top:0;">Alertas Climáticas Activas (${alertasStore.size})</h3>
-                        ${alertasStore.joinToString("") { "<p><b>${it.titulo}:</b> ${it.mensaje} (${it.fecha})</p>" }}
+                    <div class="card" style="background: #FFF7ED; border: 1px solid #FED7AA;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                            <div>
+                                <h3 style="color: #C2410C; margin:0;">🌦️ Alertas Climáticas Activas (${alertasStore.size})</h3>
+                                <p style="margin: 4px 0 0 0; font-size: 13px; color: #7C2D12;">
+                                    Clima actual en <b>${snapshot.location}</b>: ${snapshot.temperature} °C • ${snapshot.conditionLabel} • Humedad: <b>${snapshot.humidity}%</b> • Lluvia: <b>${snapshot.precipitation} mm</b>
+                                </p>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <a href="/admin/reportes?refresh=1" class="btn" style="background: #285443; padding: 9px 14px; font-size: 12px;">🔄 Actualizar Clima Real</a>
+                                <form method="POST" action="/admin/reportes/simular-lluvia" style="margin: 0;">
+                                    <button type="submit" class="btn" style="background: #EA580C; padding: 9px 14px; font-size: 12px;">🌧️ Probar Alerta de Lluvia</button>
+                                </form>
+                            </div>
+                        </div>
+                        $alertasHtml
                     </div>
                 """.trimIndent()
                 call.respondText(renderWebPage("Reportes y Alertas", "/admin/reportes", session.name, content), ContentType.Text.Html)
             }
 
+            post("/admin/reportes/simular-lluvia") {
+                val base = WeatherAlertService.lastSnapshot
+                val simulated = WeatherSnapshot(
+                    location = base?.location ?: "Finca Ofelia (Sierra)",
+                    temperature = 17.5,
+                    humidity = 88,
+                    precipitation = 6.4,
+                    weatherCode = 63,
+                    conditionLabel = "Lluvia moderada (Prueba de monitoreo)",
+                    rawJson = base?.rawJson ?: "{}"
+                )
+                WeatherAlertService.lastSnapshot = simulated
+                WeatherAlertService.evaluateAlerts(simulated, alertasStore, parcelasStore.toList())
+                call.respondRedirect("/admin/reportes")
+            }
+
             get("/admin/reportes/csv") {
                 val csvHeader = "ID,Productor,Variedad,Kilogramos,Comunidad,Fecha\n"
-                val csvRows = cosechasStore.joinToString("\n") { 
+                val csvRows = cosechasStore.joinToString("\n") {
                     "${it.id},${it.productorUsername},${it.variedad},${it.kilogramos},${it.comunidad},${it.fechaCorte}"
                 }
+                call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"Reporte_Cosechas_AgroCafe.csv\"")
                 call.respondBytes(
                     bytes = (csvHeader + csvRows).toByteArray(Charsets.UTF_8),
                     contentType = ContentType.Text.CSV,
@@ -2491,75 +3206,200 @@ fun main() {
                     call.respondRedirect("/login")
                     return@get
                 }
+                val msg = call.parameters["msg"]
+                val fechaHoy = java.time.LocalDate.now().toString()
+                val suggestedFolio = "LOT-${(100 + cosechasStore.size + 1)}"
+                val parcelaOptions = parcelasStore.joinToString("") { "<option value=\"${it.nombre}\">" }
+                val comunidadOptions = comunidadesStore.joinToString("") { "<option value=\"${it.nombre}\">" }
+                val rowsHtml = if (cosechasStore.isEmpty()) {
+                    "<tr><td colspan='8' style='text-align:center; color:#64748B; padding: 20px;'>No hay lotes registrados aún.</td></tr>"
+                } else {
+                    cosechasStore.reversed().joinToString("") {
+                        """
+                        <tr>
+                            <td><b>${it.id}</b></td>
+                            <td>${it.productorUsername}</td>
+                            <td>${it.comunidad}</td>
+                            <td>${it.variedad}</td>
+                            <td><b>${String.format(java.util.Locale.US, "%.1f", it.kilogramos)} kg</b></td>
+                            <td>${it.humedad}%</td>
+                            <td>${it.fechaCorte}</td>
+                            <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <a href="/admin/download/certificado?codigo=${it.id}" class="btn" style="padding: 5px 10px; font-size: 11px; background: #2563EB;">🏅 PDF</a>
+                                <form method="POST" action="/admin/lotes-crud/eliminar" style="margin:0;">
+                                    <input type="hidden" name="id" value="${it.id}" />
+                                    <button type="submit" class="btn" style="padding: 5px 10px; font-size: 11px; background: #DC2626;">🗑️</button>
+                                </form>
+                            </td>
+                        </tr>
+                        """.trimIndent()
+                    }
+                }
 
                 val content = """
-                    <div style="margin-bottom: 25px;">
+                    <div style="margin-bottom: 20px;">
                         <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🌱 Gestión Agrícola - Lotes de Cosecha</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Administrador activo: <b>${session.name}</b> (${session.email})</p>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Administrador activo: <b>${session.name}</b> (${session.email}) • Cada registro actualiza en tiempo real el Panel de Control.</p>
                     </div>
+
+                    ${if (msg != null) "<div style='background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; padding: 12px 16px; border-radius: 12px; margin-bottom: 20px; font-weight: 600;'>✓ $msg</div>" else ""}
                     
                     <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
-                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nuevo Lote de Cosecha (Dispara Correo SMTP)</h3>
+                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nuevo Lote de Cosecha</h3>
                         <form method="POST" action="/admin/lotes-crud/crear">
-                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Código o Nombre del Lote:</label>
-                            <input type="text" name="codigo" placeholder="Ej. Lote Finca Ofelia Norte" required />
-                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin: 12px 0 6px 0;">Variedad de Café:</label>
-                            <input type="text" name="variedad" placeholder="Ej. Caturra Especial" required />
-                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin: 12px 0 6px 0;">Kilogramos (Kg):</label>
-                            <input type="number" name="kilogramos" placeholder="Ej. 120" required />
-                            <button type="submit" class="btn" style="margin-top: 15px;">Registrar Lote y Notificar por Correo</button>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Código / Folio del Lote:</label>
+                                    <input type="text" name="codigo" value="$suggestedFolio" required />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Productor Responsable:</label>
+                                    <input type="text" name="productor" value="${session.name}" required />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Variedad de Café:</label>
+                                    <select name="variedad">
+                                        <option value="Caturra">Caturra</option>
+                                        <option value="Typica">Typica</option>
+                                        <option value="Bourbon">Bourbon</option>
+                                        <option value="Arábiga">Arábiga</option>
+                                        <option value="Geisha">Geisha</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 12px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Parcela:</label>
+                                    <input type="text" name="parcela" list="parcelasList" placeholder="Ej. Parcela El Mirador" value="Parcela Principal" required />
+                                    <datalist id="parcelasList">$parcelaOptions</datalist>
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Comunidad:</label>
+                                    <input type="text" name="comunidad" list="comunidadesLotesList" placeholder="Ej. Finca Ofelia" value="Finca Ofelia" required />
+                                    <datalist id="comunidadesLotesList">$comunidadOptions</datalist>
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Kilogramos (Kg):</label>
+                                    <input type="number" step="0.5" min="1" name="kilogramos" placeholder="Ej. 150" required />
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 12px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Humedad (%):</label>
+                                    <input type="number" step="0.1" name="humedad" value="11.5" required />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Altitud (msnm):</label>
+                                    <input type="number" name="altitud" value="1450" required />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Fecha de Corte:</label>
+                                    <input type="date" name="fechaCorte" value="$fechaHoy" required />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn" style="margin-top: 15px;">Registrar Lote y Actualizar Dashboard</button>
                         </form>
                     </div>
 
                     <div class="card">
                         <h3 style="margin-top: 0; color: #2C1E16;">Lotes Registrados (${cosechasStore.size})</h3>
                         <table>
-                            <tr><th>Código</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Fecha</th></tr>
-                            ${cosechasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} kg</td><td>${it.fechaCorte}</td></tr>" }}
+                            <tr><th>Código</th><th>Productor</th><th>Comunidad</th><th>Variedad</th><th>Kilogramos</th><th>Humedad</th><th>Fecha</th><th>Acciones</th></tr>
+                            $rowsHtml
                         </table>
                     </div>
                 """.trimIndent()
-                call.respondText(renderWebPage("Gestión Agrícola", "/admin/lotes-crud", session.name, content), ContentType.Text.Html)
+                call.respondText(renderWebPage("Lotes y Cosecha", "/admin/lotes-crud", session.name, content), ContentType.Text.Html)
             }
 
             post("/admin/lotes-crud/crear") {
                 val session = call.sessions.get<AgroUserSession>()
                 val params = call.receiveParameters()
-                val codigo = params["codigo"] ?: "Lote Finca Ofelia"
-                val variedad = params["variedad"] ?: "Caturra"
+                val codigo = params["codigo"]?.trim()?.takeIf { it.isNotBlank() } ?: "LOT-${System.currentTimeMillis().toString().takeLast(4)}"
+                val productor = params["productor"]?.trim()?.takeIf { it.isNotBlank() } ?: session?.name ?: "Administrador"
+                val parcela = params["parcela"]?.trim()?.takeIf { it.isNotBlank() } ?: "Parcela Principal"
+                val comunidad = params["comunidad"]?.trim()?.takeIf { it.isNotBlank() } ?: "Finca Ofelia"
+                val variedad = params["variedad"]?.trim()?.takeIf { it.isNotBlank() } ?: "Caturra"
                 val kg = params["kilogramos"]?.toDoubleOrNull() ?: 50.0
+                val humedad = params["humedad"]?.toDoubleOrNull() ?: 11.5
+                val altitud = params["altitud"]?.toDoubleOrNull() ?: 1450.0
+                val fechaCorte = params["fechaCorte"]?.trim()?.takeIf { it.isNotBlank() } ?: java.time.LocalDate.now().toString()
 
                 val nuevaCosecha = CosechaRequest(
                     id = codigo,
-                    parcelaId = "P-1",
-                    productorUsername = session?.name ?: "Administrador",
+                    parcelaId = parcela,
+                    productorUsername = productor,
                     recolectorUsername = "Equipo de Campo",
-                    comunidad = "Finca Ofelia",
+                    comunidad = comunidad,
                     variedad = variedad,
                     kilogramos = kg,
-                    humedad = 11.5,
-                    altitud = 1450.0,
-                    fechaCorte = "2026-06-06",
+                    humedad = humedad,
+                    altitud = altitud,
+                    fechaCorte = fechaCorte,
                     observaciones = "Registrado desde CRUD protegido por sesión."
                 )
                 cosechasStore.add(nuevaCosecha)
+                DatabaseManager.saveCosecha(nuevaCosecha)
 
-                // Disparar correo de notificación SMTP (Requisito 3)
+                val nuevoMicroLote = MicroLote(
+                    id = "ML-${System.currentTimeMillis()}",
+                    codigo = "QR-$codigo",
+                    productorUsername = productor,
+                    parcelaId = parcela,
+                    variedad = variedad,
+                    kilogramos = kg,
+                    estado = "En recepción",
+                    fechaRegistro = fechaCorte
+                )
+                microlotesStore.add(nuevoMicroLote)
+                DatabaseManager.saveMicroLote(nuevoMicroLote)
+
+                // Disparar correo de notificación SMTP en segundo plano para no bloquear el formulario
                 if (session != null) {
-                    EmailService.sendEmail(
-                        to = session.email,
-                        subject = "Nuevo Lote Registrado: $codigo",
-                        bodyHtml = "<h3>Nuevo lote de cosecha registrado en AgroCafé</h3><p><b>Lote:</b> $codigo</p><p><b>Variedad:</b> $variedad</p><p><b>Kilogramos:</b> $kg Kg</p>"
-                    )
+                    @OptIn(DelicateCoroutinesApi::class)
+                    GlobalScope.launch(Dispatchers.IO) {
+                        EmailService.sendEmail(
+                            to = session.email,
+                            subject = "Nuevo Lote Registrado: $codigo",
+                            bodyHtml = "<h3>Nuevo lote de cosecha registrado en AgroCafé</h3><p><b>Lote:</b> $codigo</p><p><b>Productor:</b> $productor</p><p><b>Variedad:</b> $variedad</p><p><b>Kilogramos:</b> $kg Kg</p>"
+                        )
+                    }
                 }
 
-                call.respondRedirect("/admin/lotes-crud")
+                call.respondRedirect("/admin/lotes-crud?msg=Lote+$codigo+registrado+y+reflejado+en+Dashboard")
+            }
+
+            post("/admin/lotes-crud/eliminar") {
+                val params = call.receiveParameters()
+                val id = params["id"]?.trim()
+                if (!id.isNullOrBlank()) {
+                    cosechasStore.removeAll { it.id == id }
+                    DatabaseManager.deleteCosechaById(id)
+                }
+                call.respondRedirect("/admin/lotes-crud?msg=Lote+eliminado+correctamente")
             }
 
             // --- NUEVO: SINCRONIZACIÓN OFFLINE (RN-M-04) ---
             post("/sincronizar") {
                 val cosechasOffline = try { call.receive<List<CosechaRequest>>() } catch (_: Exception) { emptyList() }
-                cosechasStore.addAll(cosechasOffline)
+                for (c in cosechasOffline) {
+                    if (cosechasStore.none { it.id == c.id }) {
+                        cosechasStore.add(c)
+                        DatabaseManager.saveCosecha(c)
+                        val ml = MicroLote(
+                            id = "ML-${System.currentTimeMillis()}-${c.id}",
+                            codigo = "QR-${c.id}",
+                            productorUsername = c.productorUsername,
+                            parcelaId = c.parcelaId,
+                            variedad = c.variedad,
+                            kilogramos = c.kilogramos,
+                            estado = "Sincronizado",
+                            fechaRegistro = c.fechaCorte
+                        )
+                        microlotesStore.add(ml)
+                        DatabaseManager.saveMicroLote(ml)
+                    }
+                }
                 call.respond(mapOf("success" to true, "sincronizados" to cosechasOffline.size, "mensaje" to "Sincronización completada correctamente en servidor."))
             }
         }

@@ -98,7 +98,7 @@ fun DashboardScreen(
                 Column(modifier = Modifier.weight(1.2f)) {
                     UserHeader(displayName, roleBadge, isOnline, onOpenSettings, onToggleTheme, onLogout)
                     Spacer(modifier = Modifier.height(24.dp))
-                    WeatherCard(weatherResponse, isLoadingWeather, cardBg, textColor, mutedColor)
+                    WeatherCard(weatherResponse?.current, isLoadingWeather, cardBg, textColor, mutedColor)
                     Spacer(modifier = Modifier.height(24.dp))
                     MetricsSection(role, isDarkMode, cardBg, textColor, mutedColor)
                 }
@@ -117,7 +117,7 @@ fun DashboardScreen(
             ) {
                 UserHeader(displayName, roleBadge, isOnline, onOpenSettings, onToggleTheme, onLogout)
                 Spacer(modifier = Modifier.height(20.dp))
-                WeatherCard(weatherResponse, isLoadingWeather, cardBg, textColor, mutedColor)
+                WeatherCard(weatherResponse?.current, isLoadingWeather, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(24.dp))
                 ModulesSection(onOpenScanner, onOpenAgronomicCapture, onOpenMicroLots, onOpenNotifications, isDarkMode, cardBg, textColor, mutedColor)
                 Spacer(modifier = Modifier.height(24.dp))
