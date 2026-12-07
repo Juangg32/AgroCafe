@@ -275,7 +275,7 @@ fun LoginScreen(
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = DeepCoffeeGreen)
                                     ) {
-                                        Text("🚀 Entrar en Modo Demostración (Offline)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text("🚀 Entrar en Modo Demostración", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }

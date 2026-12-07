@@ -257,7 +257,7 @@ fun AgronomicCaptureScreen(
                                 if (success) {
                                     successMessage = "✅ ¡Cosecha validada y sincronizada exitosamente con Railway!"
                                 } else {
-                                    successMessage = "📡 Modo Offline: Cosecha guardada en cola local segura. Se sincronizará automáticamente al reconectar."
+                                    successMessage = "📡 Modo Local: Cosecha guardada en cola local segura. Se sincronizará automáticamente al reconectar."
                                 }
                             }
                         },

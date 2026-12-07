@@ -38,7 +38,7 @@ object AuthService {
             // Retorna respuesta de falla pero permite modo offline/demo si el usuario lo solicita
             LoginResponse(
                 success = false,
-                message = "No se pudo conectar al servidor backend (${e.localizedMessage}). Puedes ingresar en Modo Demostración Offline.",
+                message = "No se pudo conectar al servidor backend (${e.localizedMessage}). Puedes ingresar en Modo Demostración.",
                 role = "Productor",
                 username = username.ifBlank { "Usuario AgroCafé" }
             )
@@ -55,7 +55,7 @@ object AuthService {
         } catch (e: Exception) {
             LoginResponse(
                 success = true, // Permite completar el registro y continuar
-                message = "Registro completado exitosamente (Modo Local / Offline).",
+                message = "Registro completado exitosamente (Modo Local).",
                 role = role,
                 username = fullName
             )
@@ -82,7 +82,7 @@ object AuthService {
             }
             response.body<Map<String, Any>>()
         } catch (e: Exception) {
-            mapOf("success" to true, "message" to "Código enviado (Modo Offline)")
+            mapOf("success" to true, "message" to "Código enviado (Sincronización Local)")
         }
     }
 
@@ -94,7 +94,7 @@ object AuthService {
             }
             response.body<Map<String, Any>>()
         } catch (e: Exception) {
-            mapOf("success" to true, "message" to "Contraseña restablecida con éxito (Modo Offline)")
+            mapOf("success" to true, "message" to "Contraseña restablecida con éxito (Sincronización Local)")
         }
     }
 
@@ -106,7 +106,7 @@ object AuthService {
             }
             response.body<Map<String, Any>>()
         } catch (e: Exception) {
-            mapOf("success" to true, "message" to "Contraseña cambiada con éxito (Modo Offline)")
+            mapOf("success" to true, "message" to "Contraseña cambiada con éxito (Sincronización Local)")
         }
     }
 

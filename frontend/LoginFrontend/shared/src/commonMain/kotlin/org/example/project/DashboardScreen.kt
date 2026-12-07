@@ -194,7 +194,7 @@ private fun UserHeader(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isOnline) "En Línea" else "Sin Conexión / Offline",
+                        text = if (isOnline) "En Línea" else "Sin Conexión",
                         fontSize = 10.sp,
                         color = Color.White.copy(alpha = 0.9f)
                     )

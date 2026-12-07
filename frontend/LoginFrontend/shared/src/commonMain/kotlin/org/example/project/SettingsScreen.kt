@@ -98,7 +98,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 2. Sincronización Offline
+            // 2. Sincronización de Datos
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -111,7 +111,7 @@ fun SettingsScreen(
                         Text(text = "🔄", fontSize = 22.sp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Sincronización Offline", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                            Text(text = "Sincronización de Datos", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
                             Text(text = "0 registros pendientes en cola local", fontSize = 12.sp, color = mutedColor)
                         }
                     }
