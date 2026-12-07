@@ -434,7 +434,7 @@ fun main() {
             val menuItems = listOf(
                 "/" to "🏠 Panel de Control",
                 "/admin/lotes-crud" to "🌱 Gestión Agrícola",
-                "/admin/catalogo-b2b" to "☕ Mercado B2B",
+                "/admin/catalogo-b2b" to "☕ Comercialización",
                 "/admin/ventas" to "💰 Finanzas y Ventas",
                 "/admin/reportes" to "📊 Reportes y Alertas",
                 "/admin/usuarios" to "👤 Administración",
@@ -1030,7 +1030,7 @@ fun main() {
                                     <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +12% vs. mes anterior</span>
                                 </div>
                                 <div class="card" style="margin-bottom: 0;">
-                                    <h3>Contratos B2B</h3>
+                                    <h3>Contratos de Venta</h3>
                                     <p>5</p>
                                     <span style="font-size: 11px; color: #166534; font-weight: bold; margin-top: 6px; display: block;">↑ +25% vs. mes anterior</span>
                                 </div>
