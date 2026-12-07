@@ -60,8 +60,8 @@ fun DashboardScreen(
     val textColor = if (isDarkMode) Color(0xFFFFFFFF) else Color(0xFF2C3E50)
     val mutedColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF7F8C8D)
 
-    var weatherResponse by remember { mutableStateOf<WeatherResponse?>(null) }
-    var isLoadingWeather by remember { mutableStateOf(true) }
+    var weatherResponse: WeatherResponse? by remember { mutableStateOf(null) }
+    var isLoadingWeather: Boolean by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         try {
