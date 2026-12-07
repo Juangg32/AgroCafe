@@ -23,10 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val DeepCoffeeGreen = Color(0xFF1B4D3E)
-private val BrightForestGreen = Color(0xFF2D7D46)
-private val CoffeeAmber = Color(0xFFC67C4E)
-private val WarmBackground = Color(0xFFF9F6F0)
+
 
 @Composable
 fun DashboardScreen(

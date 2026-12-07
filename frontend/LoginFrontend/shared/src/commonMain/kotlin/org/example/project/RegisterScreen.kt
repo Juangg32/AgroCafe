@@ -33,12 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val DeepCoffeeGreen = Color(0xFF1B4D3E)
-private val BrightForestGreen = Color(0xFF2D7D46)
-private val CoffeeAmber = Color(0xFFC67C4E)
-private val WarmBackground = Color(0xFFF9F6F0)
-private val SoftCardBg = Color(0xFFFFFFFF)
-private val TextDark = Color(0xFF2C3E50)
+
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

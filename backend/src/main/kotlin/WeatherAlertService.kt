@@ -81,7 +81,7 @@ object WeatherAlertService {
                 } catch (_: Exception) {}
             }
 
-            val finalLocation = locationName ?: "Tlacuilotepec / Tulancingo, Hgo."
+            val finalLocation = locationName ?: "Tulancingo, Hidalgo"
             val weatherObj = Json.parseToJsonElement(weatherJsonString).jsonObject.toMutableMap()
             val currentObj = weatherObj["current"]?.jsonObject
 
