@@ -112,7 +112,7 @@ object AuthService {
 
     suspend fun fetchWeather(): WeatherResponse {
         return try {
-            val response = client.get("${getBaseUrl()}/api/weather?lat=20.0854&lon=-98.3650")
+            val response = client.get("${getBaseUrl()}/api/weather")
             response.body<WeatherResponse>()
         } catch (e: Exception) {
             WeatherResponse(location = "Tulancingo, Hidalgo", current = WeatherData(temperature_2m = 20.0, relative_humidity_2m = 65, precipitation = 0.0, weather_code = 1))
