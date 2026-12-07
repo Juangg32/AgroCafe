@@ -911,6 +911,67 @@ fun main() {
         }
 
         routing {
+            get("/forgot-password") {
+                val msg = call.parameters["msg"]
+                val error = call.parameters["error"]
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>AgroCafé - Recuperar Contraseña</title>
+                        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+                        <style>
+                            * { box-sizing: border-box; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; min-height: 100vh; display: flex; background: #F9F6F0; justify-content: center; align-items: center; }
+                            .card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); width: 100%; max-width: 420px; border: 1px solid rgba(198,124,78,0.15); text-align: center; }
+                            h2 { color: #1B4D3E; margin-top: 0; }
+                            input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; margin: 12px 0; box-sizing: border-box; font-size: 14px; }
+                            .btn { background: #1B4D3E; color: white; border: none; padding: 12px 20px; border-radius: 12px; font-weight: bold; width: 100%; cursor: pointer; }
+                            .btn:hover { background: #113328; }
+                            .back { display: block; margin-top: 15px; color: #C67C4E; text-decoration: none; font-size: 13px; font-weight: bold; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="card">
+                            <h2>🔒 Recuperar Acceso</h2>
+                            <p style="color: #64748B; font-size: 13px; line-height: 1.4;">Ingresa tu correo electrónico registrado y te enviaremos instrucciones de recuperación mediante correo SMTP seguro.</p>
+                            ${if (!msg.isNullOrBlank()) "<div style='background: #F0FDF4; color: #166534; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px;'>$msg</div>" else ""}
+                            ${if (!error.isNullOrBlank()) "<div style='background: #FEF2F2; color: #991B1B; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px;'>$error</div>" else ""}
+                            <form method="POST" action="/forgot-password">
+                                <input type="email" name="email" placeholder="administrador@agrocafe.com" required />
+                                <button type="submit" class="btn">Enviar Instrucciones</button>
+                            </form>
+                            <a href="/login" class="back">← Volver al Inicio de Sesión</a>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            post("/forgot-password") {
+                val params = call.receiveParameters()
+                val email = params["email"]?.trim() ?: ""
+                if (email.isBlank()) {
+                    call.respondRedirect("/forgot-password?error=Por+favor+ingresa+tu+correo")
+                    return@post
+                }
+                val code = (100000..999999).random().toString()
+                recoveryTokens[email] = code
+
+                GlobalScope.launch(Dispatchers.IO) {
+                    EmailService.sendEmail(
+                        to = email,
+                        subject = "Recuperación de Contraseña - AgroCafé",
+                        bodyHtml = "<h2>Recuperación de Contraseña</h2><p>Tu código de verificación de recuperación es: <b>$code</b></p>"
+                    )
+                }
+
+                call.respondRedirect("/forgot-password?msg=¡Instrucciones+enviadas!+Revisa+tu+bandeja+de+correo.")
+            }
+
             get("/admin/download/contrato") {
                 val fechaHoy = java.time.LocalDate.now().toString()
                 val totalKg = cosechasStore.sumOf { it.kilogramos }.takeIf { it > 0 } ?: 1000.0
