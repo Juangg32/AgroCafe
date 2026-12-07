@@ -669,9 +669,9 @@ fun main() {
                 "/admin/lotes-crud" to "🌱 Lotes y Cosecha",
                 "/admin/comunidades" to "🏡 Gestión de Campo",
                 "/admin/macrolotes" to "📦 Macro y Micro-lotes",
-                "/admin/financiero" to "💰 Cotizador y Precio Ético",
-                "/admin/catalogo-b2b" to "☕ Comercialización B2B",
-                "/admin/ventas" to "🧾 Ventas y Facturas",
+                "/admin/financiero" to "💰 Cotizador y Prorrateo",
+                "/admin/catalogo-b2b" to "☕ Catálogo de Café",
+                "/admin/ventas" to "🧾 Registro de Ventas",
                 "/admin/reportes" to "📊 Reportes y Alertas",
                 "/admin/usuarios" to "👤 Administración",
                 "/verificar/MACRO-2026" to "🔍 Portal QR"
