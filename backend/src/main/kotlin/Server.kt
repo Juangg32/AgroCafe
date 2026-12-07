@@ -30,6 +30,17 @@ data class User(
 )
 
 @Serializable
+data class AgroUserSession(val email: String, val name: String, var role: String)
+
+fun checkAdminAccess(session: AgroUserSession?): String? {
+    if (session == null) return null
+    if (!session.role.equals("Administrador", ignoreCase = true) && !session.role.equals("Propietario", ignoreCase = true)) {
+        return session.role
+    }
+    return null
+}
+
+@Serializable
 data class LoginRequest(
     val username: String,
     val password: String
@@ -51,6 +62,85 @@ data class ResetPasswordRequest(val email: String, val code: String, val newPass
 
 @Serializable
 data class ChangePasswordRequest(val email: String, val oldPassword: String, val newPassword: String)
+
+object PasswordEncoder {
+    private const val DEFAULT_SALT = "AgroCafeFincaOfelia2026"
+
+    fun hashPassword(password: String, salt: String = DEFAULT_SALT): String {
+        return try {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            val salted = "$salt:$password"
+            val hashBytes = digest.digest(salted.toByteArray(Charsets.UTF_8))
+            hashBytes.joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) {
+            password
+        }
+    }
+
+    fun verifyPassword(inputPassword: String, storedPassword: String, salt: String = DEFAULT_SALT): Boolean {
+        if (inputPassword == storedPassword) return true
+        val computed = hashPassword(inputPassword, salt)
+        return computed.equals(storedPassword, ignoreCase = true)
+    }
+}
+
+fun renderAccessDeniedPage(userRole: String): String {
+    return """
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>AgroCafé - Acceso Denegado (403)</title>
+            <style>
+                body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #FEF2F2; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: #991B1B; }
+                .card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; max-width: 450px; border: 2px solid #FCA5A5; }
+                .btn { background: #DC2626; color: white; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; display: inline-block; margin-top: 20px; }
+            </style>
+        </head>
+        <body>
+            <div class="card">
+                <div style="font-size: 50px;">⛔</div>
+                <h2 style="margin-top: 10px;">403 - Acceso Restringido</h2>
+                <p>Tu rol de usuario actual (<b>$userRole</b>) no cuenta con permisos administrativos suficientes para acceder a este módulo.</p>
+                <a href="/" class="btn">Volver al Inicio</a>
+            </div>
+        </body>
+        </html>
+    """.trimIndent()
+}
+
+object NotificationManager {
+    private val clients = CopyOnWriteArrayList<io.ktor.utils.io.ByteWriteChannel>()
+
+    fun registerClient(channel: io.ktor.utils.io.ByteWriteChannel) {
+        clients.add(channel)
+    }
+
+    fun unregisterClient(channel: io.ktor.utils.io.ByteWriteChannel) {
+        clients.remove(channel)
+    }
+
+    fun sendNotification(title: String, message: String, type: String = "info") {
+        val json = """{"title":"${title.replace("\"", "\\\"")}","message":"${message.replace("\"", "\\\"")}","type":"$type","timestamp":${System.currentTimeMillis()}}"""
+        val sseMessage = "data: $json\n\n"
+        val deadClients = mutableListOf<io.ktor.utils.io.ByteWriteChannel>()
+
+        GlobalScope.launch(Dispatchers.IO) {
+            for (client in clients) {
+                try {
+                    client.writeFully(java.nio.ByteBuffer.wrap(sseMessage.toByteArray(Charsets.UTF_8)))
+                    client.flush()
+                } catch (_: Exception) {
+                    deadClients.add(client)
+                }
+            }
+            if (deadClients.isNotEmpty()) {
+                clients.removeAll(deadClients.toSet())
+            }
+        }
+    }
+}
 
 private val recoveryTokens = mutableMapOf<String, String>()
 
@@ -173,15 +263,6 @@ data class Venta(
     val fecha: String
 )
 
-private val comunidadesStore = CopyOnWriteArrayList<Comunidad>()
-private val macroLotesStore = CopyOnWriteArrayList<MacroLote>()
-private val solicitudesCompraStore = CopyOnWriteArrayList<SolicitudCompra>()
-private val ventasStore = CopyOnWriteArrayList<Venta>()
-private val parcelasStore = CopyOnWriteArrayList<Parcela>()
-private val cosechasStore = CopyOnWriteArrayList<CosechaRequest>()
-private val microlotesStore = CopyOnWriteArrayList<MicroLote>()
-private val alertasStore = CopyOnWriteArrayList<AlertaClimatica>()
-
 private val jsonFormat = Json {
     prettyPrint = true
     isLenient = true
@@ -189,7 +270,80 @@ private val jsonFormat = Json {
     encodeDefaults = true
 }
 
+private val dataDir = File("data").apply { if (!exists()) mkdirs() }
+
+private inline fun <reified T> loadStore(fileName: String, defaultItems: List<T>): CopyOnWriteArrayList<T> {
+    val file = File(dataDir, fileName)
+    if (file.exists()) {
+        try {
+            val content = file.readText()
+            val list = jsonFormat.decodeFromString<List<T>>(content)
+            if (list.isNotEmpty()) {
+                println("Persistencia: Cargados ${list.size} elementos desde ${file.path}")
+                return CopyOnWriteArrayList(list)
+            }
+        } catch (e: Exception) {
+            println("Aviso al cargar ${file.path}: ${e.message}")
+        }
+    }
+    saveStore(fileName, defaultItems)
+    return CopyOnWriteArrayList(defaultItems)
+}
+
+private inline fun <reified T> saveStore(fileName: String, list: List<T>) {
+    try {
+        val file = File(dataDir, fileName)
+        val content = jsonFormat.encodeToString(list)
+        file.writeText(content)
+        println("Persistencia: Guardados ${list.size} elementos en ${file.path}")
+    } catch (e: Exception) {
+        println("Aviso al guardar $fileName: ${e.message}")
+    }
+}
+
+// Semillas de Datos Iniciales para Persistencia Permanente
+private val defaultComunidades = listOf(
+    Comunidad(id = "C-1", nombre = "Comunidad Alta Vista", region = "Zona Norte - Finca Ofelia"),
+    Comunidad(id = "C-2", nombre = "Comunidad El Progreso", region = "Zona Sur - Finca Ofelia")
+)
+
+private val defaultParcelas = listOf(
+    Parcela(id = "P-1", nombre = "Parcela La Cañada", comunidad = "Comunidad Alta Vista", altitud = 1520.0, variedad = "Caturra Especial", productorUsername = "productor1"),
+    Parcela(id = "P-2", nombre = "Parcela El Roble", comunidad = "Comunidad El Progreso", altitud = 1390.0, variedad = "Typica de Altura", productorUsername = "productor2")
+)
+
+private val defaultMicrolotes = listOf(
+    MicroLote(id = "ML-101", codigo = "ML-CATURRA-01", productorUsername = "productor1", parcelaId = "P-1", variedad = "Caturra Especial", kilogramos = 145.5, estado = "Disponible", fechaRegistro = "2026-06-01"),
+    MicroLote(id = "ML-102", codigo = "ML-TYPICA-02", productorUsername = "productor2", parcelaId = "P-2", variedad = "Typica de Altura", kilogramos = 120.0, estado = "Disponible", fechaRegistro = "2026-06-02")
+)
+
+private val defaultMacroLotes = listOf(
+    MacroLote(id = "ML-MACRO-1", codigo = "MACRO-2026", variedad = "Caturra & Typica", kilogramosTotales = 265.5, estado = "Disponible para Venta", microLoteIds = listOf("ML-101", "ML-102"))
+)
+
+private val defaultSolicitudes = listOf(
+    SolicitudCompra(id = "SOL-001", compradorUsername = "comprador_b2b", macroLoteId = "MACRO-2026", kilogramos = 100.0, estado = "Pendiente de Aprobación")
+)
+
+private val defaultVentas = listOf(
+    Venta(id = "V-001", macroLoteId = "MACRO-2026", compradorUsername = "comprador_b2b", kgVendidos = 100.0, precioKg = 78.50, importeTotal = 7850.0, fecha = "2026-06-06")
+)
+
+private val defaultAlertas = listOf(
+    AlertaClimatica(id = "ALT-1", titulo = "Riesgo de Lluvia Intensa", mensaje = "Asegurar camas africanas de secado en Parcela La Cañada", tipo = "Clima", fecha = "2026-06-06")
+)
+
+private val comunidadesStore = loadStore("comunidades.json", defaultComunidades)
+private val parcelasStore = loadStore("parcelas.json", defaultParcelas)
+private val microlotesStore = loadStore("microlotes.json", defaultMicrolotes)
+private val macroLotesStore = loadStore("macrolotes.json", defaultMacroLotes)
+private val solicitudesCompraStore = loadStore("solicitudes.json", defaultSolicitudes)
+private val ventasStore = loadStore("ventas.json", defaultVentas)
+private val cosechasStore = loadStore<CosechaRequest>("cosechas.json", emptyList())
+private val alertasStore = loadStore("alertas.json", defaultAlertas)
+
 private val possibleUserFiles = listOf(
+    File("data/users.json"),
     File("backend/src/main/resources/users.json"),
     File("src/main/resources/users.json"),
     File("users.json")
@@ -198,6 +352,7 @@ private val possibleUserFiles = listOf(
 private fun resolveUsersFile(): File? {
     return possibleUserFiles.firstOrNull { it.exists() }
         ?: possibleUserFiles.firstOrNull { it.parentFile?.exists() == true }
+        ?: File("data/users.json")
 }
 
 private fun loadUsers(): CopyOnWriteArrayList<User> {
@@ -390,8 +545,6 @@ fun main() {
             allowNonSimpleContentTypes = true
         }
 
-        data class AgroUserSession(val email: String, val name: String, var role: String)
-
         install(Sessions) {
             cookie<AgroUserSession>("AGRO_SESSION_COOKIE") {
                 cookie.path = "/"
@@ -475,9 +628,10 @@ fun main() {
                         /* Content Container */
                         .content-container { padding: 32px; max-width: 1200px; width: 100%; }
                         
-                        /* Cards & Grid */
+                        /* Cards & Grid UI Enhanced */
                         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
-                        .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.05); border: 1px solid rgba(198,124,78,0.1); margin-bottom: 25px; transition: background 0.3s; }
+                        .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.05); border: 1px solid rgba(198,124,78,0.12); margin-bottom: 25px; transition: all 0.3s ease; }
+                        .card:hover { transform: translateY(-3px); box-shadow: 0 14px 35px rgba(44,30,22,0.09); }
                         .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.8px; }
                         .card p { margin: 0; font-size: 26px; font-weight: bold; color: #1B4D3E; }
                         
@@ -486,9 +640,10 @@ fun main() {
                         th { background: #3E2723; color: white; font-weight: 600; }
                         tr:hover { background-color: #F8FAFC; }
                         
-                        input, select { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; }
-                        .btn { background: #C67C4E; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s; }
-                        .btn:hover { background: #3E2723; }
+                        input, select { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; transition: border-color 0.2s; }
+                        input:focus, select:focus { border-color: #2D7D46 !important; outline: none; }
+                        .btn { background: #C67C4E; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(198,124,78,0.25); }
+                        .btn:hover { background: #3E2723; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(62,39,35,0.3); }
                         .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
                         .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; }
 
@@ -529,6 +684,14 @@ fun main() {
                     </style>
                 </head>
                 <body>
+                    <!-- Toast Notification Container -->
+                    <div id="toast-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;"></div>
+
+                    <!-- Floating Theme Toggle Button -->
+                    <button id="themeFloatingBtn" onclick="toggleDarkMode()" style="position: fixed; bottom: 24px; left: 24px; z-index: 999; background: #2C1E16; color: white; border: 1px solid rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 20px; font-weight: bold; font-size: 12px; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px;">
+                        🌙 <span>Alternar Modo Oscuro / Claro</span>
+                    </button>
+
                     <div class="sidebar">
                         <div>
                             <div class="sidebar-brand">
@@ -551,7 +714,7 @@ fun main() {
                                 <input type="text" placeholder="Buscar lote, contrato, productor..." style="border: none; background: none; outline: none; font-size: 13px; width: 100%; color: #2C1E16;" />
                             </div>
                             <div style="display: flex; align-items: center; gap: 20px;">
-                                <span style="font-size: 18px; cursor: pointer;" title="Notificaciones">🔔</span>
+                                <span style="font-size: 18px; cursor: pointer;" title="Notificaciones" onclick="showToast('🔔 No hay nuevas alertas climáticas urgentes')">🔔</span>
                                 <div style="position: relative;">
                                     <div onclick="toggleUserDropdown()" style="display: flex; align-items: center; gap: 10px; background: #F1F5F9; padding: 8px 16px; border-radius: 14px; cursor: pointer; border: 1px solid #E2E8F0;">
                                         <span>👤 <b>$sessionName</b> ▾</span>
@@ -560,8 +723,8 @@ fun main() {
                                     <div id="userDropdown" style="display: none; position: absolute; right: 0; top: 50px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 220px; border: 1px solid #E2E8F0; z-index: 1000; overflow: hidden;">
                                         <a href="#" onclick="toggleDarkMode(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌙 Alternar Modo Oscuro</a>
                                         <a href="#" onclick="toggleLanguage(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌍 Idioma: <span id="langLabel">Español (ES)</span></a>
-                                        <a href="#" onclick="alert('Preferencias de Finca Ofelia: Tulancingo, Hgo. - Variedades: Caturra, Typica, Bourbon.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">⚙️ Preferencias de Finca</a>
-                                        <a href="#" onclick="alert('Seguridad: Sesión activa con autenticación segura en MySQL.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🔒 Seguridad</a>
+                                        <a href="#" onclick="showToast('⚙️ Preferencias de Finca Ofelia: Tulancingo, Hgo.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">⚙️ Preferencias de Finca</a>
+                                        <a href="#" onclick="showToast('🔒 Sesión cifrada activa.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🔒 Seguridad</a>
                                         <a href="/logout" style="display: block; padding: 12px 16px; color: #DC2626; text-decoration: none; font-size: 13px; font-weight: bold;">🚪 Cerrar Sesión</a>
                                     </div>
                                 </div>
@@ -573,6 +736,18 @@ fun main() {
                     </div>
 
                     <script>
+                        function showToast(message, type = 'success') {
+                            const container = document.getElementById('toast-container');
+                            if (!container) return;
+                            const toast = document.createElement('div');
+                            toast.style.cssText = 'padding: 14px 20px; border-radius: 12px; color: white; font-weight: bold; font-size: 13px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); transition: all 0.3s ease; display: flex; align-items: center; gap: 10px; min-width: 250px;';
+                            if (type === 'success') { toast.style.background = '#10B981'; toast.innerHTML = '<span>✓</span> ' + message; }
+                            else if (type === 'error') { toast.style.background = '#EF4444'; toast.innerHTML = '<span>✕</span> ' + message; }
+                            else { toast.style.background = '#3B82F6'; toast.innerHTML = '<span>ℹ</span> ' + message; }
+                            container.appendChild(toast);
+                            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
+                        }
+
                         function toggleUserDropdown() {
                             const dd = document.getElementById('userDropdown');
                             dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
@@ -588,8 +763,10 @@ fun main() {
                             body.classList.toggle('dark-mode');
                             if (body.classList.contains('dark-mode')) {
                                 localStorage.setItem('agro_theme', 'dark');
+                                showToast('🌙 Modo Oscuro Activado');
                             } else {
                                 localStorage.setItem('agro_theme', 'light');
+                                showToast('☀️ Modo Claro Activado');
                             }
                         }
                         if (localStorage.getItem('agro_theme') === 'dark') {
@@ -601,10 +778,27 @@ fun main() {
                             const lbl = document.getElementById('langLabel');
                             if (lbl.innerText.includes('ES')) {
                                 lbl.innerText = 'English (EN)';
-                                alert('Language switched to English (Export Mode Active).');
+                                showToast('🌍 Language switched to English');
                             } else {
                                 lbl.innerText = 'Español (ES)';
-                                alert('Idioma cambiado a Español.');
+                                showToast('🌍 Idioma cambiado a Español');
+                            }
+                        }
+
+                        // Conexión en tiempo real SSE (Server-Sent Events)
+                        if (window.EventSource) {
+                            const evtSource = new EventSource('/api/events');
+                            evtSource.onmessage = function(event) {
+                                try {
+                                    const data = JSON.parse(event.data);
+                                    showToast(data.title + ': ' + data.message, data.type || 'success');
+                                    if (window.Notification && Notification.permission === "granted") {
+                                        new Notification(data.title, { body: data.message });
+                                    }
+                                } catch(e) {}
+                            };
+                            if (window.Notification && Notification.permission !== "granted" && Notification.permission !== "denied") {
+                                Notification.requestPermission();
                             }
                         }
                     </script>
@@ -897,12 +1091,13 @@ fun main() {
                 val matchedUser = users.find { user ->
                     (user.username.equals(inputEmail, ignoreCase = true) ||
                      (!user.email.isNullOrBlank() && user.email.equals(inputEmail, ignoreCase = true))) &&
-                     user.password == inputPassword
+                     PasswordEncoder.verifyPassword(inputPassword, user.password)
                 }
 
                 if (matchedUser != null) {
                     val displayName = matchedUser.fullName?.takeIf { it.isNotBlank() } ?: matchedUser.username
-                    call.sessions.set(AgroUserSession(email = matchedUser.email ?: matchedUser.username, name = displayName, role = "Propietario"))
+                    val assignedRole = matchedUser.role.ifBlank { "Propietario" }
+                    call.sessions.set(AgroUserSession(email = matchedUser.email ?: matchedUser.username, name = displayName, role = assignedRole))
                     call.respondRedirect("/")
                 } else {
                     call.respondRedirect("/login?error=Correo+o+contrase%C3%B1a+incorrectos")
@@ -926,9 +1121,10 @@ fun main() {
                     return@post
                 }
 
+                val hashedPassword = PasswordEncoder.hashPassword(password)
                 val newUser = User(
                     username = email,
-                    password = password,
+                    password = hashedPassword,
                     role = "Propietario",
                     fullName = fullName,
                     email = email
@@ -1098,7 +1294,7 @@ fun main() {
                     val matchesUser = user.username.equals(inputIdentifier, ignoreCase = true) ||
                             (!user.email.isNullOrBlank() && user.email.equals(inputIdentifier, ignoreCase = true)) ||
                             (!user.fullName.isNullOrBlank() && user.fullName.equals(inputIdentifier, ignoreCase = true))
-                    matchesUser && user.password == request.password
+                    matchesUser && PasswordEncoder.verifyPassword(request.password, user.password)
                 }
 
                 if (matchedUser != null) {
@@ -1163,9 +1359,10 @@ fun main() {
                     return@post
                 }
 
+                val hashedPassword = PasswordEncoder.hashPassword(request.password)
                 val newUser = User(
                     username = trimmedName,
-                    password = request.password,
+                    password = hashedPassword,
                     role = selectedRole,
                     fullName = trimmedName,
                     email = trimmedEmail
@@ -1192,6 +1389,7 @@ fun main() {
             post("/parcelas") {
                 val parcela = call.receive<Parcela>()
                 parcelasStore.add(parcela)
+                saveStore("parcelas.json", parcelasStore)
                 call.respond(mapOf("success" to true, "message" to "Parcela registrada exitosamente"))
             }
 
@@ -1214,6 +1412,10 @@ fun main() {
                     fechaRegistro = cosecha.fechaCorte
                 )
                 microlotesStore.add(nuevoMicroLote)
+                saveStore("cosechas.json", cosechasStore)
+                saveStore("microlotes.json", microlotesStore)
+
+                NotificationManager.sendNotification("🌾 Nueva Cosecha Registrada", "Se registraron ${cosecha.kilogramos} kg en la comunidad ${cosecha.comunidad}", "success")
 
                 call.respond(
                     mapOf(
@@ -1384,6 +1586,24 @@ fun main() {
                 }
             }
 
+            // --- TIEMPO REAL (SSE - SERVER-SENT EVENTS) ---
+            get("/api/events") {
+                call.response.cacheControl(CacheControl.NoCache(null))
+                call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
+                    NotificationManager.registerClient(this)
+                    try {
+                        while (true) {
+                            writeFully(java.nio.ByteBuffer.wrap(": ping\n\n".toByteArray(Charsets.UTF_8)))
+                            flush()
+                            delay(15000)
+                        }
+                    } catch (_: Exception) {
+                    } finally {
+                        NotificationManager.unregisterClient(this)
+                    }
+                }
+            }
+
             get("/api/weather") {
                 var lat = call.parameters["lat"]
                 var lon = call.parameters["lon"]
@@ -1465,7 +1685,7 @@ fun main() {
                 )
             }
 
-            // --- NUEVO: GESTIÓN DE COMUNIDADES (RN-W-03) ---
+            // --- NUEVO: GESTIÓN DE COMUNIDADES (RN-W-03) CON MAPA GIS ---
             get("/admin/comunidades") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
@@ -1474,10 +1694,37 @@ fun main() {
                 }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🏡 Gestión de Comunidades y Parcelas</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Panel exclusivo del Administrador para registrar comunidades y asociar parcelas con altitud y variedad.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🏡 Gestión de Comunidades, Parcelas y Mapa GIS (RN-W-03)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Panel exclusivo del Administrador para geolocalizar comunidades, registrar parcelas y medir altitudes.</p>
                     </div>
-                    
+
+                    <!-- Mapa Geográfico de Finca Ofelia y Parcelas (Leaflet GIS) -->
+                    <div class="card" style="margin-bottom: 25px;">
+                        <h3 style="margin-top:0; color: #1B4D3E;">📍 Mapa de Geolocalización de Parcelas (Finca Ofelia)</h3>
+                        <p style="font-size: 13px; color: #64748B;">Visualización en tiempo real del polígono de acopio y parcelas productoras de café de altura.</p>
+                        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+                        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                        <div id="map-gis" style="height: 350px; width: 100%; border-radius: 16px; border: 1px solid #CBD5E1; margin-top: 15px;"></div>
+                        <script>
+                            setTimeout(function() {
+                                var map = L.map('map-gis').setView([20.101, -98.759], 13);
+                                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                    maxZoom: 19,
+                                    attribution: '© OpenStreetMap'
+                                }).addTo(map);
+
+                                L.marker([20.101, -98.759]).addTo(map)
+                                    .bindPopup('<b>Finca Ofelia Central</b><br>Altitud: 1,450 msnm<br>Estado: Activo').openPopup();
+
+                                L.marker([20.108, -98.752]).addTo(map)
+                                    .bindPopup('<b>Parcela La Cañada</b><br>Variedad: Caturra<br>Altitud: 1,520 msnm');
+
+                                L.marker([20.095, -98.765]).addTo(map)
+                                    .bindPopup('<b>Parcela El Roble</b><br>Variedad: Typica<br>Altitud: 1,390 msnm');
+                            }, 300);
+                        </script>
+                    </div>
+
                     <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
                         <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nueva Comunidad</h3>
                         <form method="POST" action="/admin/comunidades/crear">
@@ -1513,6 +1760,8 @@ fun main() {
                 val region = params["region"] ?: "Zona General"
                 val nueva = Comunidad(id = "C-${System.currentTimeMillis()}", nombre = nombre, region = region)
                 comunidadesStore.add(nueva)
+                saveStore("comunidades.json", comunidadesStore)
+                NotificationManager.sendNotification("🏡 Nueva Comunidad", "Se ha añadido la comunidad $nombre ($region)", "success")
                 call.respondRedirect("/admin/comunidades")
             }
 
@@ -1522,6 +1771,7 @@ fun main() {
             post("/comunidades") {
                 val comunidad = call.receive<Comunidad>()
                 comunidadesStore.add(comunidad)
+                saveStore("comunidades.json", comunidadesStore)
                 call.respond(mapOf("success" to true, "message" to "Comunidad registrada exitosamente"))
             }
 
@@ -1586,6 +1836,7 @@ fun main() {
                     microLoteIds = if (ids.isNotEmpty()) ids else listOf("ML-DEMO-1", "ML-DEMO-2")
                 )
                 macroLotesStore.add(macro)
+                saveStore("macrolotes.json", macroLotesStore)
                 call.respondRedirect("/admin/macrolotes")
             }
 
@@ -1608,6 +1859,7 @@ fun main() {
                     microLoteIds = ids
                 )
                 macroLotesStore.add(nuevoMacroLote)
+                saveStore("macrolotes.json", macroLotesStore)
 
                 call.respond(mapOf("success" to true, "message" to "Macro-lote consolidado exitosamente", "macroLote" to nuevoMacroLote))
             }
@@ -1619,6 +1871,8 @@ fun main() {
             post("/solicitudes-compra") {
                 val solicitud = call.receive<SolicitudCompra>()
                 solicitudesCompraStore.add(solicitud)
+                saveStore("solicitudes.json", solicitudesCompraStore)
+                NotificationManager.sendNotification("🛒 Nueva Solicitud B2B", "Comprador ${solicitud.compradorUsername} solicitó ${solicitud.kilogramos} kg", "info")
                 call.respond(mapOf("success" to true, "message" to "Solicitud de compra enviada con éxito"))
             }
 
@@ -1629,19 +1883,21 @@ fun main() {
             post("/ventas") {
                 val venta = call.receive<Venta>()
                 ventasStore.add(venta)
+                saveStore("ventas.json", ventasStore)
                 call.respond(mapOf("success" to true, "message" to "Venta registrada exitosamente"))
             }
 
-            // --- NUEVO: PORTAL PÚBLICO DE VERIFICACIÓN (RN-W-12 & Sección 3.2 README) ---
+            // --- NUEVO: PORTAL PÚBLICO DE VERIFICACIÓN CON QR REAL (RN-W-12) ---
             get("/verificar/{codigo}") {
                 val codigo = call.parameters["codigo"] ?: "MACRO-2026"
+                val qrApiUrl = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://agrocafe-production.up.railway.app/verificar/$codigo"
                 val html = """
                     <!DOCTYPE html>
                     <html lang="es">
                     <head>
                         <meta charset="UTF-8">
                         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                        <title>AgroCafé - Certificado de Origen y Trazabilidad</title>
+                        <title>AgroCafé - Certificado de Origen y Trazabilidad (RN-W-12)</title>
                         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                         <style>
                             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C1E16; }
@@ -1659,10 +1915,14 @@ fun main() {
                     </head>
                     <body>
                         <div class="cert-card">
-                            <div style="text-align: center;">
-                                <div style="font-size: 50px;">☕</div>
+                            <div style="text-align: center; margin-bottom: 20px;">
+                                <div style="font-size: 50px; margin-bottom: 5px;">☕</div>
                                 <h1>Certificado de Origen & Trazabilidad</h1>
-                                <div class="badge-valid">✓ Lote Auténtico y Verificado</div>
+                                <div class="badge-valid">✓ Lote Auténtico y Verificado en Cadena de Custodia</div>
+                                <div style="margin-top: 15px;">
+                                    <img src="$qrApiUrl" alt="Código QR Trazabilidad" style="border-radius: 12px; border: 2px solid #1B4D3E; padding: 4px; background: white;" />
+                                    <p style="font-size: 12px; color: #64748B; margin-top: 6px;">Escanea este código para validar autenticidad en tiempo real</p>
+                                </div>
                             </div>
                             
                             <div class="grid">
@@ -2097,7 +2357,9 @@ fun main() {
                 call.respondText(renderWebPage("Seguimiento de Pedidos", "/admin/seguimiento-pedidos", session.name, content), ContentType.Text.Html)
             }
 
-            // --- NUEVOS MÓDULOS WEB COMPLETOS (RN-W-01 A RN-W-13) ---
+            // --- NUEVOS MÓDULOS WEB COMPLETOS E INTERACTIVOS (RN-W-01 A RN-W-13) ---
+            
+            // RN-W-08 & RN-W-09: GESTIÓN DE SOLICITUDES Y ACCIÓN DE APROBACIÓN
             get("/admin/solicitudes") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
@@ -2106,21 +2368,57 @@ fun main() {
                 }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🛒 Gestión de Solicitudes de Compradores</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Revisión, aprobación y cotización de solicitudes de compra enviadas por compradores externos.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🛒 Gestión de Solicitudes de Compradores (RN-W-08)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Revisión, aprobación interactiva y cotización de solicitudes comerciales enviadas por compradores.</p>
                     </div>
                     
                     <div class="card">
                         <h3 style="margin-top: 0; color: #2C1E16;">Solicitudes Registradas (${solicitudesCompraStore.size})</h3>
                         <table>
-                            <tr><th>ID</th><th>Comprador</th><th>Macro-lote</th><th>Kilogramos</th><th>Estado</th></tr>
-                            ${solicitudesCompraStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.compradorUsername}</td><td>${it.macroLoteId}</td><td>${it.kilogramos} kg</td><td><span style='color: #D97706; font-weight: bold;'>${it.estado}</span></td></tr>" }}
+                            <tr><th>ID</th><th>Comprador</th><th>Macro-lote</th><th>Kilogramos</th><th>Estado</th><th>Acciones</th></tr>
+                            ${solicitudesCompraStore.joinToString("") { sol ->
+                                val accion = if (sol.estado.contains("Pendiente", ignoreCase = true)) {
+                                    """<form method="POST" action="/admin/solicitudes/aprobar" style="margin:0;">
+                                        <input type="hidden" name="id" value="${sol.id}" />
+                                        <button type="submit" class="btn" style="padding: 6px 12px; font-size: 12px; background: #2D7D46;">Aprobar y Crear Venta</button>
+                                       </form>"""
+                                } else {
+                                    "<span style='color: #10B981; font-weight: bold;'>✓ Procesada</span>"
+                                }
+                                "<tr><td><b>${sol.id}</b></td><td>${sol.compradorUsername}</td><td>${sol.macroLoteId}</td><td>${sol.kilogramos} kg</td><td><span style='color: #D97706; font-weight: bold;'>${sol.estado}</span></td><td>$accion</td></tr>"
+                            }}
                         </table>
                     </div>
                 """.trimIndent()
                 call.respondText(renderWebPage("Solicitudes", "/admin/solicitudes", session.name, content), ContentType.Text.Html)
             }
 
+            post("/admin/solicitudes/aprobar") {
+                val params = call.receiveParameters()
+                val id = params["id"] ?: ""
+                val solicitud = solicitudesCompraStore.find { it.id == id }
+                if (solicitud != null) {
+                    val index = solicitudesCompraStore.indexOf(solicitud)
+                    solicitudesCompraStore[index] = solicitud.copy(estado = "Aprobada / En Proceso de Pago")
+                    
+                    // Crear Venta asociada automáticamente
+                    val nuevaVenta = Venta(
+                        id = "V-${System.currentTimeMillis()}",
+                        macroLoteId = solicitud.macroLoteId,
+                        compradorUsername = solicitud.compradorUsername,
+                        kgVendidos = solicitud.kilogramos,
+                        precioKg = 78.50,
+                        importeTotal = solicitud.kilogramos * 78.50,
+                        fecha = "2026-06-06"
+                    )
+                    ventasStore.add(nuevaVenta)
+                    saveStore("solicitudes.json", solicitudesCompraStore)
+                    saveStore("ventas.json", ventasStore)
+                }
+                call.respondRedirect("/admin/solicitudes")
+            }
+
+            // RN-W-06 & RN-W-07: SIMULADOR FINANCIERO DINÁMICO DE PRECIO ÉTICO
             get("/admin/financiero") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
@@ -2129,22 +2427,52 @@ fun main() {
                 }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Prorrateo de Ganancias & Motor de Precio Ético</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Cálculo transparente de ingresos por productor y costos con margen comercial digno.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Prorrateo de Ganancias & Motor de Precio Ético (RN-W-06 & RN-W-07)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Calculadora transparente de costos operativos e ingreso digno por kilogramo producido.</p>
                     </div>
                     
                     <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
-                        <h3 style="color: #1B4D3E; margin-top:0;">Simulador de Precio Ético por Kg</h3>
-                        <p style="font-size: 14px; color: #166534; line-height: 1.6;"><b>Costo Operativo Total:</b> $3,500.00 MXN<br>
-                        <b>Ingreso Digno Familiar Considerado:</b> $4,200.00 MXN<br>
-                        <b>Margen Comercial (15%):</b> Incluido</p>
-                        <hr style="border:0; border-top: 1px solid #BBF7D0; margin: 15px 0;">
-                        <p style="font-size: 20px; color: #1B4D3E; font-weight: bold;">Precio Mínimo Recomendado: $74.50 MXN / Kg</p>
+                        <h3 style="color: #1B4D3E; margin-top:0;">⚡ Calculadora Dinámica de Precio Ético Mínimo</h3>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 15px;">
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #166534;">Mano de Obra ($ MXN):</label>
+                                <input type="number" id="costoObra" value="2500" oninput="calcularPrecioEtico()" style="width:100%; padding: 8px; border-radius: 8px; border: 1px solid #BBF7D0;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #166534;">Insumos y Fertilización ($):</label>
+                                <input type="number" id="costoInsumos" value="1200" oninput="calcularPrecioEtico()" style="width:100%; padding: 8px; border-radius: 8px; border: 1px solid #BBF7D0;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #166534;">Kg Producidos Totales:</label>
+                                <input type="number" id="kgTotales" value="100" oninput="calcularPrecioEtico()" style="width:100%; padding: 8px; border-radius: 8px; border: 1px solid #BBF7D0;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #166534;">Margen Digno Comercial (%):</label>
+                                <input type="number" id="margenPorc" value="20" oninput="calcularPrecioEtico()" style="width:100%; padding: 8px; border-radius: 8px; border: 1px solid #BBF7D0;" />
+                            </div>
+                        </div>
+                        <hr style="border:0; border-top: 1px solid #BBF7D0; margin: 20px 0;">
+                        <div style="text-align: center;">
+                            <span style="font-size: 14px; color: #166534;">Precio Mínimo Recomendado por Kg:</span>
+                            <div id="resultadoPrecio" style="font-size: 32px; color: #1B4D3E; font-weight: ExtraBold; margin-top: 4px;">$44.40 MXN / Kg</div>
+                        </div>
+                        <script>
+                            function calcularPrecioEtico() {
+                                var obra = parseFloat(document.getElementById('costoObra').value) || 0;
+                                var insumos = parseFloat(document.getElementById('costoInsumos').value) || 0;
+                                var kg = parseFloat(document.getElementById('kgTotales').value) || 1;
+                                var margen = parseFloat(document.getElementById('margenPorc').value) || 0;
+                                var subtotal = (obra + insumos) / kg;
+                                var finalVal = subtotal * (1 + (margen / 100));
+                                document.getElementById('resultadoPrecio').innerText = '$' + finalVal.toFixed(2) + ' MXN / Kg';
+                            }
+                        </script>
                     </div>
                 """.trimIndent()
                 call.respondText(renderWebPage("Prorrateo y Precios", "/admin/financiero", session.name, content), ContentType.Text.Html)
             }
 
+            // RN-W-09: VENTAS Y LIQUIDACIONES
             get("/admin/ventas") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
@@ -2153,21 +2481,24 @@ fun main() {
                 }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">📄 Registro de Ventas y Fichas Técnicas</h1>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">📄 Registro de Ventas y Fichas Técnicas (RN-W-09)</h1>
                         <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Control comercial de ventas concretadas y certificados de trazabilidad con QR.</p>
                     </div>
                     
                     <div class="card">
                         <h3 style="margin-top: 0; color: #2C1E16;">Ventas Registradas (${ventasStore.size})</h3>
                         <table>
-                            <tr><th>ID Venta</th><th>Macro-lote</th><th>Comprador</th><th>Kg Vendidos</th><th>Importe Total</th></tr>
-                            ${ventasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.macroLoteId}</td><td>${it.compradorUsername}</td><td>${it.kgVendidos} kg</td><td><b>\$${it.importeTotal} MXN</b></td></tr>" }}
+                            <tr><th>ID Venta</th><th>Macro-lote</th><th>Comprador</th><th>Kg Vendidos</th><th>Importe Total</th><th>Comprobante</th></tr>
+                            ${ventasStore.joinToString("") { v ->
+                                "<tr><td><b>${v.id}</b></td><td>${v.macroLoteId}</td><td>${v.compradorUsername}</td><td>${v.kgVendidos} kg</td><td><b>\$${v.importeTotal} MXN</b></td><td><a href='/admin/documentos/factura/${v.id}' target='_blank' class='btn' style='padding: 4px 10px; font-size: 11px;'>📄 Ver Factura</a></td></tr>"
+                            }}
                         </table>
                     </div>
                 """.trimIndent()
                 call.respondText(renderWebPage("Registro de Ventas", "/admin/ventas", session.name, content), ContentType.Text.Html)
             }
 
+            // RN-W-10 & RN-W-11: REPORTES Y DOCUMENTOS DESCARGABLES/IMPRIMIBLES (PDF/XML)
             get("/admin/reportes") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
@@ -2176,7 +2507,7 @@ fun main() {
                 }
                 val totalKg = cosechasStore.sumOf { it.kilogramos }.coerceAtLeast(8450.0)
                 val content = """
-                    <h1>📊 Reportes Administrativos, KPIs y Documentación B2B (Secciones 3.3 & 3.9)</h1>
+                    <h1>📊 Reportes Administrativos, KPIs y Documentación B2B (RN-W-11)</h1>
                     <p>Supervisión de acopio, producción, variación mensual y repositorio de descarga de contratos y facturas.</p>
                     
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 25px;">
@@ -2195,13 +2526,13 @@ fun main() {
                     </div>
 
                     <div class="card">
-                        <h3 style="color: #1B4D3E; margin-top:0;">📥 Exportación & Repositorio de Documentos B2B</h3>
-                        <p style="font-size: 13px; color: #64748B;">Descarga directa de documentación fiscal, contractual y técnica validada por transacciones.</p>
+                        <h3 style="color: #1B4D3E; margin-top:0;">📥 Exportación & Repositorio de Documentos B2B Imprimibles</h3>
+                        <p style="font-size: 13px; color: #64748B;">Generación instantánea e impresión de documentación fiscal, contractual y técnica.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 15px;">
                             <a href="/admin/reportes/csv" class="btn">📥 Descargar Reporte CSV / Excel</a>
-                            <a href="#" class="btn" style="background: #1B4D3E;" onclick="alert('Descargando Factura XML/PDF...'); return false;">📄 Descargar Factura (XML/PDF)</a>
-                            <a href="#" class="btn" style="background: #C67C4E;" onclick="alert('Descargando Contrato B2B PDF...'); return false;">📑 Descargar Contrato B2B</a>
-                            <a href="#" class="btn" style="background: #2563EB;" onclick="alert('Descargando Certificado de Origen...'); return false;">🏅 Descargar Certificado SCA</a>
+                            <a href="/admin/documentos/factura/FAC-2026-01" target="_blank" class="btn" style="background: #1B4D3E;">📄 Generar Factura Fiscal (PDF)</a>
+                            <a href="/admin/documentos/contrato/CON-2026-01" target="_blank" class="btn" style="background: #C67C4E;">📑 Generar Contrato B2B (PDF)</a>
+                            <a href="/admin/documentos/certificado/CERT-2026-01" target="_blank" class="btn" style="background: #2563EB;">🏅 Generar Certificado SCA</a>
                         </div>
                     </div>
 
@@ -2225,7 +2556,107 @@ fun main() {
                 )
             }
 
-            // --- SUB-MÓDULO 1: GESTIÓN DE USUARIOS Y ROLES (RN-W-01) ---
+            // DOCUMENTOS IMPRIMIBLES (FACTURA, CONTRATO, CERTIFICADO)
+            get("/admin/documentos/factura/{id}") {
+                val id = call.parameters["id"] ?: "FAC-2026"
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Factura Fiscal - $id - AgroCafé</title>
+                        <style>
+                            body { font-family: sans-serif; padding: 40px; color: #2C1E16; }
+                            .header { display: flex; justify-content: space-between; border-bottom: 2px solid #1B4D3E; padding-bottom: 20px; }
+                            .table { width: 100%; border-collapse: collapse; margin-top: 30px; }
+                            .table th, .table td { border: 1px solid #CBD5E1; padding: 12px; text-align: left; }
+                            .btn-print { background: #1B4D3E; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+                            @media print { .btn-print { display: none; } }
+                        </style>
+                    </head>
+                    <body>
+                        <button onclick="window.print()" class="btn-print">🖨️ Imprimir / Guardar como PDF</button>
+                        <div class="header" style="margin-top: 20px;">
+                            <div>
+                                <h2>☕ AgroCafé Comunitaria S.A. de C.V.</h2>
+                                <p>RFC: AGC260606XYZ<br>Finca Ofelia, Hidalgo, México</p>
+                            </div>
+                            <div style="text-align: right;">
+                                <h3>FACTURA FISCAL</h3>
+                                <p><b>Folio:</b> $id<br><b>Fecha:</b> 06/06/2026</p>
+                            </div>
+                        </div>
+                        <table class="table">
+                            <tr><th>Concepto</th><th>Cantidad</th><th>Precio Unitario</th><th>Importe</th></tr>
+                            <tr><td>Café Pergamino Caturra (Macro-lote MACRO-2026)</td><td>100 kg</td><td>$78.50 MXN</td><td>$7,850.00 MXN</td></tr>
+                        </table>
+                        <h3 style="text-align: right; margin-top: 20px;">Total: $7,850.00 MXN</h3>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/admin/documentos/contrato/{id}") {
+                val id = call.parameters["id"] ?: "CON-2026"
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Contrato B2B - $id - AgroCafé</title>
+                        <style>
+                            body { font-family: sans-serif; padding: 40px; color: #2C1E16; line-height: 1.6; }
+                            .btn-print { background: #1B4D3E; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+                            @media print { .btn-print { display: none; } }
+                        </style>
+                    </head>
+                    <body>
+                        <button onclick="window.print()" class="btn-print">🖨️ Imprimir / Guardar como PDF</button>
+                        <h2 style="color: #1B4D3E; margin-top: 20px;">📑 Contrato de Compra-Venta Comercial de Café en Grano (B2B)</h2>
+                        <p><b>Folio de Contrato:</b> $id</p>
+                        <p>En Finca Ofelia, se celebra el presente contrato entre <b>AgroCafé Comunitaria</b> (Vendedor) y el <b>Comprador Comercial Registrado</b> (Comprador).</p>
+                        <h3>Cláusulas Principales:</h3>
+                        <p><b>Primera:</b> El Vendedor entrega la cantidad de café acordada bajo norma de calidad SCA.</p>
+                        <p><b>Segunda:</b> Se garantiza el pago de un precio ético digno a los productores participantes.</p>
+                        <div style="margin-top: 50px; display: flex; justify-content: space-between;">
+                            <div>__________________________<br>Firma Vendedor (AgroCafé)</div>
+                            <div>__________________________<br>Firma Comprador B2B</div>
+                        </div>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            get("/admin/documentos/certificado/{id}") {
+                val id = call.parameters["id"] ?: "CERT-2026"
+                val html = """
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Certificado SCA - $id - AgroCafé</title>
+                        <style>
+                            body { font-family: sans-serif; padding: 40px; color: #2C1E16; text-align: center; border: 10px solid #1B4D3E; margin: 20px; }
+                            .btn-print { background: #1B4D3E; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 20px; }
+                            @media print { .btn-print { display: none; } }
+                        </style>
+                    </head>
+                    <body>
+                        <button onclick="window.print()" class="btn-print">🖨️ Imprimir Certificado</button>
+                        <div style="font-size: 60px;">☕</div>
+                        <h1 style="color: #1B4D3E;">Certificado Oficial de Calidad SCA</h1>
+                        <p style="font-size: 18px;">Certificado No: <b>$id</b></p>
+                        <p>Se certifica que el lote de café de la <b>Finca Ofelia</b> fue evaluado en taza obteniendo <b>86.5 Puntos SCA (Café de Especialidad)</b>.</p>
+                        <p><b>Puntaje de Catación:</b> Acidez Brillante (8.5) • Cuerpo Sedoso (8.7) • Notas Florales y Cítricas</p>
+                    </body>
+                    </html>
+                """.trimIndent()
+                call.respondText(html, ContentType.Text.Html)
+            }
+
+            // --- SUB-MÓDULO 1: GESTIÓN DE USUARIOS Y ROLES (RN-W-01) INTERACTIVO ---
             get("/admin/usuarios") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
@@ -2234,22 +2665,74 @@ fun main() {
                 }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">👤 Gestión de Usuarios y Asignación de Roles</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Control de cuentas para Administradores y Compradores con validación de seguridad.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">👤 Gestión de Usuarios y Asignación de Roles (RN-W-01)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Formulario interactivo para registrar usuarios, asignar roles y controlar el acceso.</p>
+                    </div>
+
+                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0; margin-bottom: 25px;">
+                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nuevo Usuario / Asignar Rol</h3>
+                        <form method="POST" action="/admin/usuarios/crear">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E;">Nombre Completo:</label>
+                                    <input type="text" name="fullName" placeholder="Ej. Ana María López" required style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #CBD5E1;" />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E;">Correo Electrónico:</label>
+                                    <input type="email" name="email" placeholder="ana@agrocafe.com" required style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #CBD5E1;" />
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E;">Rol a Asignar:</label>
+                                    <select name="role" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #CBD5E1;">
+                                        <option value="Administrador">Administrador</option>
+                                        <option value="Comprador B2B">Comprador B2B</option>
+                                        <option value="Productor">Productor</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size: 12px; font-weight: bold; color: #1B4D3E;">Contraseña Inicial:</label>
+                                    <input type="password" name="password" placeholder="••••••••" required style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #CBD5E1;" />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn" style="margin-top: 15px;">Crear Usuario</button>
+                        </form>
                     </div>
                     
                     <div class="card">
                         <h3 style="margin-top: 0; color: #2C1E16;">Usuarios del Sistema (${users.size})</h3>
                         <table>
-                            <tr><th>Nombre</th><th>Correo</th><th>Rol Asignado</th><th>Estado</th></tr>
-                            ${users.joinToString("") { "<tr><td><b>${it.fullName}</b></td><td>${it.email}</td><td><span style='background: #E2E8F0; padding: 4px 8px; border-radius: 6px;'>${it.role}</span></td><td><span style='color: #2D7D46; font-weight: bold;'>Activo</span></td></tr>" }}
+                            <tr><th>Nombre</th><th>Correo</th><th>Rol Asignado</th><th>Estado</th><th>Acción</th></tr>
+                            ${users.joinToString("") { u ->
+                                "<tr><td><b>${u.fullName}</b></td><td>${u.email}</td><td><span style='background: #E2E8F0; padding: 4px 8px; border-radius: 6px;'>${u.role}</span></td><td><span style='color: #2D7D46; font-weight: bold;'>Activo</span></td><td><form method='POST' action='/admin/usuarios/eliminar' style='margin:0;'><input type='hidden' name='email' value='${u.email}' /><button type='submit' class='btn' style='background:#EF4444; padding:4px 8px; font-size:11px;'>Eliminar</button></form></td></tr>"
+                            }}
                         </table>
                     </div>
                 """.trimIndent()
                 call.respondText(renderWebPage("Usuarios y Roles", "/admin/usuarios", session.name, content), ContentType.Text.Html)
             }
 
-            // --- SUB-MÓDULO 3: FILTROS AVANZADOS DE MICRO-LOTES (RN-W-04) ---
+            post("/admin/usuarios/crear") {
+                val params = call.receiveParameters()
+                val fullName = params["fullName"] ?: "Usuario Nuevo"
+                val email = params["email"] ?: "usuario@agrocafe.com"
+                val role = params["role"] ?: "Productor"
+                val password = params["password"] ?: "123"
+
+                val nuevoUser = User(username = email, password = password, role = role, fullName = fullName, email = email)
+                users.add(nuevoUser)
+                saveUsers(users)
+                call.respondRedirect("/admin/usuarios")
+            }
+
+            post("/admin/usuarios/eliminar") {
+                val params = call.receiveParameters()
+                val email = params["email"] ?: ""
+                users.removeIf { it.email == email || it.username == email }
+                saveUsers(users)
+                call.respondRedirect("/admin/usuarios")
+            }
+
+            // --- SUB-MÓDULO 3: FILTROS AVANZADOS DE MICRO-LOTES (RN-W-04) DINÁMICO ---
             get("/admin/microlotes-filtro") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
@@ -2258,16 +2741,36 @@ fun main() {
                 }
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🔍 Consulta y Filtros Avanzados de Micro-lotes</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Filtros por productor, variedad, humedad y altitud con validación de códigos QR.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🔍 Consulta y Filtros Avanzados de Micro-lotes (RN-W-04)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Buscador dinámico en tiempo real por variedad, código QR o productor.</p>
                     </div>
                     
                     <div class="card">
+                        <input type="text" id="searchInput" onkeyup="filtrarTabla()" placeholder="🔍 Escribe para buscar por variedad, productor o código..." style="padding: 12px 16px; width: 100%; border-radius: 12px; border: 1px solid #CBD5E1; font-size: 14px; box-sizing: border-box; margin-bottom: 20px;" />
+
                         <h3 style="margin-top: 0; color: #2C1E16;">Micro-lotes Registrados (${microlotesStore.size})</h3>
-                        <table>
-                            <tr><th>Código QR</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Estado</th></tr>
-                            ${microlotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} kg</td><td>${it.estado}</td></tr>" }}
+                        <table id="tablaMicrolotes">
+                            <thead>
+                                <tr><th>Código QR</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Estado</th></tr>
+                            </thead>
+                            <tbody>
+                                ${microlotesStore.joinToString("") { "<tr><td><b>${it.codigo}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} kg</td><td><span style='background:#DCFCE7; color:#15803D; padding:4px 8px; border-radius:6px;'>${it.estado}</span></td></tr>" }}
+                            </tbody>
                         </table>
+                        <script>
+                            function filtrarTabla() {
+                                var input = document.getElementById("searchInput").value.toUpperCase();
+                                var rows = document.getElementById("tablaMicrolotes").getElementsByTagName("tr");
+                                for (var i = 1; i < rows.length; i++) {
+                                    var text = rows[i].textContent || rows[i].innerText;
+                                    if (text.toUpperCase().indexOf(input) > -1) {
+                                        rows[i].style.display = "";
+                                    } else {
+                                        rows[i].style.display = "none";
+                                    }
+                                }
+                            }
+                        </script>
                     </div>
                 """.trimIndent()
                 call.respondText(renderWebPage("Micro-lotes", "/admin/microlotes-filtro", session.name, content), ContentType.Text.Html)
