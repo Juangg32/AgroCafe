@@ -457,16 +457,16 @@ fun main() {
                     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
                     <style>
                         * { box-sizing: border-box; }
-                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F9F6F0; margin: 0; padding: 0; color: #2C1E16; display: flex; min-height: 100vh; transition: background 0.3s, color 0.3s; }
+                        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #FCF9F5; margin: 0; padding: 0; color: #2C1E16; display: flex; min-height: 100vh; transition: background 0.3s, color 0.3s; }
                         
                         /* Sidebar */
-                        .sidebar { width: 260px; background: #2C1E16; color: white; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 16px; position: fixed; height: 100vh; top: 0; left: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.15); z-index: 100; overflow-y: auto; }
+                        .sidebar { width: 260px; background: #3A2E2B; color: white; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 16px; position: fixed; height: 100vh; top: 0; left: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.12); z-index: 100; overflow-y: auto; }
                         .sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 20px; }
-                        .brand-icon { width: 42px; height: 42px; background: #C67C4E; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; color: white; }
+                        .brand-icon { width: 42px; height: 42px; background: #D49065; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; color: white; }
                         .sidebar-brand h2 { font-size: 20px; font-weight: 800; margin: 0; color: #F9F6F0; }
                         .sidebar-menu { display: flex; flex-direction: column; gap: 6px; flex: 1; }
                         .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: #D1D5DB; text-decoration: none; font-size: 14px; font-weight: 600; transition: all 0.2s; }
-                        .sidebar-item:hover, .sidebar-item.active { background: #C67C4E; color: white; box-shadow: 0 4px 12px rgba(198,124,78,0.3); }
+                        .sidebar-item:hover, .sidebar-item.active { background: #D49065; color: white; box-shadow: 0 4px 12px rgba(212,144,101,0.25); }
                         .sidebar-footer { padding: 12px; font-size: 11px; color: #9CA3AF; border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 8px; }
                         
                         /* Main Wrapper */
@@ -479,17 +479,17 @@ fun main() {
                         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
                         .card { background: white; padding: 28px; border-radius: 20px; box-shadow: 0 10px 30px rgba(44,30,22,0.05); border: 1px solid rgba(198,124,78,0.1); margin-bottom: 25px; transition: background 0.3s; }
                         .card h3 { margin: 0 0 8px 0; font-size: 12px; color: #7F8C8D; text-transform: uppercase; letter-spacing: 0.8px; }
-                        .card p { margin: 0; font-size: 26px; font-weight: bold; color: #1B4D3E; }
+                        .card p { margin: 0; font-size: 26px; font-weight: bold; color: #285443; }
                         
                         table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
                         th, td { padding: 14px 18px; border-bottom: 1px solid #E2E8F0; text-align: left; font-size: 14px; }
-                        th { background: #3E2723; color: white; font-weight: 600; }
+                        th { background: #285443; color: white; font-weight: 600; }
                         tr:hover { background-color: #F8FAFC; }
                         
-                        input, select { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #1B4D3E !important; }
-                        .btn { background: #C67C4E; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s; }
-                        .btn:hover { background: #3E2723; }
-                        .badge { background: #C67C4E; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+                        input, select { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 12px; box-sizing: border-box; font-size: 14px; background: #FFFFFF !important; color: #2C1E16 !important; cursor: text !important; caret-color: #285443 !important; }
+                        .btn { background: #D49065; color: white; border: none; padding: 12px 22px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s; }
+                        .btn:hover { background: #285443; }
+                        .badge { background: #D49065; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
                         .btn-logout { background: #C62828; color: white; padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: bold; }
 
                         /* Header Dark Mode */
