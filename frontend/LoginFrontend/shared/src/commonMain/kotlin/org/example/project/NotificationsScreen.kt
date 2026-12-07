@@ -66,7 +66,7 @@ fun NotificationsScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Centro de Notificaciones & Clima (RN-M-08)",
+                    text = "Centro de Notificaciones & Clima",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White

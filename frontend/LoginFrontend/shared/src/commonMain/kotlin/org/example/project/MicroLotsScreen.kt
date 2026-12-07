@@ -66,7 +66,7 @@ fun MicroLotsScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Estado de Mis Micro-lotes (RN-M-06)",
+                    text = "Estado de Mis Micro-lotes",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White

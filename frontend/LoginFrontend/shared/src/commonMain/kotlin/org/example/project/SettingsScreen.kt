@@ -98,7 +98,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 2. Sincronización Offline (RN-M-04)
+            // 2. Sincronización Offline
             Card(
                 modifier = Modifier
                     .fillMaxWidth()

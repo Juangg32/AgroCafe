@@ -81,7 +81,7 @@ fun AgronomicCaptureScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Registro Agronómico (RN-M-02)",
+                    text = "Registro Agronómico",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -98,7 +98,7 @@ fun AgronomicCaptureScreen(
                 colors = CardDefaults.cardColors(containerColor = cardBg)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text(text = "Captura con Validación & Offline (RN-M-04)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(text = "Captura de Cosecha & Sincronización", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
                     Spacer(modifier = Modifier.height(14.dp))
 
                     OutlinedTextField(

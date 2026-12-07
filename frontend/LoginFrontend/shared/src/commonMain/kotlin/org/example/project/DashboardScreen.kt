@@ -368,7 +368,7 @@ private fun ModulesSection(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Captura Agronómica de Cosecha", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
-                    Text(text = "Registro rápido offline con colas de sincronización (RN-M-02)", fontSize = 12.sp, color = mutedColor)
+                    Text(text = "Registro rápido de cosechas y sincronización", fontSize = 12.sp, color = mutedColor)
                 }
                 Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = BrightForestGreen)
             }
@@ -392,7 +392,7 @@ private fun ModulesSection(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Consulta de Micro-lotes", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
-                    Text(text = "Ver estado de lotes en secado y recepción (RN-M-06)", fontSize = 12.sp, color = mutedColor)
+                    Text(text = "Ver estado de lotes en secado y recepción", fontSize = 12.sp, color = mutedColor)
                 }
                 Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = CoffeeAmber)
             }
@@ -416,7 +416,7 @@ private fun ModulesSection(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Centro de Notificaciones & Clima", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
-                    Text(text = "Alertas de lluvia y avisos agrícolas (RN-M-08)", fontSize = 12.sp, color = mutedColor)
+                    Text(text = "Alertas de lluvia y avisos agrícolas", fontSize = 12.sp, color = mutedColor)
                 }
                 Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = BrightForestGreen)
             }
