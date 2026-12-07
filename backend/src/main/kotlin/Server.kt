@@ -638,30 +638,7 @@ fun main() {
             json(jsonFormat)
         }
 
-        fun getWebNavbar(activeRoute: String = ""): String {
-            val items = listOf(
-                "/" to "🏠 Dashboard",
-                "/admin/lotes-crud" to "🌱 Lotes Cosecha",
-                "/admin/usuarios" to "👤 Usuarios",
-                "/admin/comunidades" to "🏡 Comunidades",
-                "/admin/macrolotes" to "📦 Macro-lotes",
-                "/admin/microlotes-filtro" to "🔍 Micro-lotes",
-                "/admin/financiero" to "💰 Prorrateo & Precios",
-                "/admin/compradores-b2b" to "🤝 Compradores B2B",
-                "/admin/catalogo-b2b" to "☕ Catálogo & Taza",
-                "/admin/ventas" to "📄 Ventas",
-                "/admin/reportes" to "📊 Reportes & Clima",
-                "/admin/ajustes" to "⚙️ Ajustes"
-            )
-
-            val linksHtml = items.joinToString("") { (route, label) ->
-                val isActive = route == activeRoute
-                val activeStyle = if (isActive) "background: #2D7D46; color: white;" else ""
-                "<a href=\"$route\" style=\"color: #E2E8F0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px; transition: all 0.2s ease; $activeStyle\">$label</a>"
-            }
-
-            return "<nav class=\"navbar\">$linksHtml</nav>"
-        }
+        // getWebNavbar removed
 
         fun renderWebPage(title: String, activeRoute: String, sessionName: String, contentHtml: String): String {
             val menuItems = listOf(
