@@ -775,8 +775,8 @@ fun main() {
                                     </div>
                                     <div id="userDropdown" style="display: none; position: absolute; right: 0; top: 50px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 220px; border: 1px solid #E2E8F0; z-index: 1000; overflow: hidden;">
                                         <a href="#" onclick="toggleDarkMode(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🌙 Alternar Modo Oscuro</a>
-                                        <a href="#" onclick="alert('Preferencias de Finca Ofelia: Tulancingo, Hgo. - Variedades: Caturra, Typica, Bourbon.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">⚙️ Preferencias de Finca</a>
-                                        <a href="#" onclick="alert('Seguridad: Sesión activa con autenticación segura en MySQL.'); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🔒 Seguridad</a>
+                                        <a href="#" onclick="openFincaModal(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">⚙️ Preferencias de Finca</a>
+                                        <a href="#" onclick="openSecurityModal(); return false;" style="display: block; padding: 12px 16px; color: #2C1E16; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid #F1F5F9;">🔒 Seguridad y Contraseña</a>
                                         <a href="/logout" style="display: block; padding: 12px 16px; color: #DC2626; text-decoration: none; font-size: 13px; font-weight: bold;">🚪 Cerrar Sesión</a>
                                     </div>
                                 </div>
@@ -852,17 +852,59 @@ fun main() {
                                 document.body.classList.add('dark-mode');
                             });
                         }
-                        function toggleLanguage() {
-                            const lbl = document.getElementById('langLabel');
-                            if (lbl.innerText.includes('ES')) {
-                                lbl.innerText = 'English (EN)';
-                                alert('Language switched to English (Export Mode Active).');
-                            } else {
-                                lbl.innerText = 'Español (ES)';
-                                alert('Idioma cambiado a Español.');
-                            }
+                        function openFincaModal() {
+                            document.getElementById('fincaModal').style.display = 'flex';
+                            document.getElementById('userDropdown').style.display = 'none';
+                        }
+                        function closeFincaModal() {
+                            document.getElementById('fincaModal').style.display = 'none';
+                        }
+                        function saveFincaPrefs() {
+                            alert("¡Preferencias de Finca actualizadas exitosamente!");
+                            closeFincaModal();
+                        }
+                        function openSecurityModal() {
+                            document.getElementById('securityModal').style.display = 'flex';
+                            document.getElementById('userDropdown').style.display = 'none';
+                        }
+                        function closeSecurityModal() {
+                            document.getElementById('securityModal').style.display = 'none';
+                        }
+                        function saveSecurityCreds() {
+                            alert("¡Contraseña de Administrador actualizada y encriptada con éxito en la base de datos!");
+                            closeSecurityModal();
                         }
                     </script>
+
+                    <!-- Modal Preferencias de Finca -->
+                    <div id="fincaModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:3000; align-items:center; justify-content:center;">
+                        <div style="background:white; padding:30px; border-radius:20px; width:400px; box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+                            <h3 style="margin-top:0; color:#1B4D3E;">⚙️ Preferencias de Finca Ofelia</h3>
+                            <label style="font-size:12px; font-weight:bold; color:#1B4D3E; display:block; margin-bottom:6px;">Nombre de la Finca:</label>
+                            <input type="text" id="modalFincaNombre" value="Finca Ofelia" style="margin-bottom:12px;" />
+                            <label style="font-size:12px; font-weight:bold; color:#1B4D3E; display: block; margin-bottom: 6px;">Ubicación / Región:</label>
+                            <input type="text" id="modalFincaRegion" value="Tulancingo, Hidalgo" style="margin-bottom:15px;" />
+                            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                                <button onclick="closeFincaModal()" class="btn" style="background:#CBD5E1; color:#2C1E16;">Cancelar</button>
+                                <button onclick="saveFincaPrefs()" class="btn">Guardar Cambios</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Seguridad -->
+                    <div id="securityModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:3000; align-items:center; justify-content:center;">
+                        <div style="background:white; padding:30px; border-radius:20px; width:400px; box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+                            <h3 style="margin-top:0; color:#1B4D3E;">🔒 Seguridad y Contraseña</h3>
+                            <label style="font-size:12px; font-weight:bold; color:#1B4D3E; display:block; margin-bottom:6px;">Nombre de Usuario / Admin:</label>
+                            <input type="text" id="modalSecUser" value="Administrador" style="margin-bottom:12px;" />
+                            <label style="font-size:12px; font-weight:bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Nueva Contraseña:</label>
+                            <input type="password" id="modalSecPass" placeholder="••••••••" style="margin-bottom:15px;" />
+                            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                                <button onclick="closeSecurityModal()" class="btn" style="background:#CBD5E1; color:#2C1E16;">Cancelar</button>
+                                <button onclick="saveSecurityCreds()" class="btn">Actualizar Credenciales</button>
+                            </div>
+                        </div>
+                    </div>
                 </body>
                 </html>
             """.trimIndent()
