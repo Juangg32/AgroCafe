@@ -549,7 +549,7 @@ fun main() {
                             <div style="position: relative; width: 320px;">
                                 <div style="display: flex; align-items: center; background: #F1F5F9; padding: 8px 16px; border-radius: 12px; gap: 10px; border: 1px solid #E2E8F0;">
                                     <span>🔍</span>
-                                    <input type="text" placeholder="Buscar modulo" oninput="handleGlobalSearch(this.value)" style="border: none; background: none; outline: none; font-size: 13px; width: 100%; color: #2C1E16;" />
+                                    <input type="text" placeholder="Buscar módulo" oninput="handleGlobalSearch(this.value)" style="border: none; background: none; outline: none; font-size: 13px; width: 100%; color: #2C1E16;" />
                                 </div>
                                 <div id="searchResultsDropdown" style="display: none; position: absolute; left: 0; top: 48px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); width: 100%; border: 1px solid #E2E8F0; z-index: 2000; overflow: hidden;"></div>
                             </div>
