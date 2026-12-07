@@ -658,6 +658,41 @@ fun main() {
         }
 
         routing {
+            get("/admin/download/contrato") {
+                val contratoText = """
+                    CONTRATO DE COMPRAVENTA DE CAFÉ DE ESPECIALIDAD
+                    ==============================================
+                    Productor: Finca Ofelia (Tulancingo, Hidalgo)
+                    Comprador: Cliente Autorizado AgroCafé
+                    Fecha: 2026-11-27
+                    Cláusula 1: Objeto del Contrato. Venta de café verde de especialidad (Variedad Caturra y Typica).
+                    Cláusula 2: Precio ético garantizado y comercio justo.
+                    Cláusula 3: Trazabilidad garantizada mediante códigos QR.
+                    ==============================================
+                """.trimIndent()
+                call.respondBytes(
+                    bytes = contratoText.toByteArray(Charsets.UTF_8),
+                    contentType = ContentType.Text.Plain,
+                    status = HttpStatusCode.OK
+                )
+            }
+
+            get("/admin/download/certificado") {
+                val certText = """
+                    CERTIFICADO OFICIAL DE ORIGEN Y CALIDAD SCA
+                    ==============================================
+                    Finca Ofelia - Trazabilidad Verificada
+                    Puntaje Taza: 86.5 pts (Café de Especialidad)
+                    Certificaciones: Orgánico, Comercio Justo, 100% Trazable
+                    ==============================================
+                """.trimIndent()
+                call.respondBytes(
+                    bytes = certText.toByteArray(Charsets.UTF_8),
+                    contentType = ContentType.Text.Plain,
+                    status = HttpStatusCode.OK
+                )
+            }
+
             get("/login") {
                 val errorMsg = call.parameters["error"]
                 val html = """
@@ -1069,12 +1104,14 @@ fun main() {
 
                             <!-- Recent Lots Table -->
                             <div class="card">
-                                <h3 style="color: #1B4D3E; margin-top:0;">📦 Lotes Recientes</h3>
+                                <h3 style="color: #1B4D3E; margin-top:0;">📦 Lotes Recientes (${cosechasStore.size})</h3>
                                 <table>
-                                    <tr><th>Folio</th><th>Tipo</th><th>Productor</th><th>Cantidad</th><th>Estado</th></tr>
-                                    <tr><td><b>EXP-001</b></td><td>Caturra Lavado</td><td>El Mirador</td><td>1,200 kg</td><td><span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;">Auténtico ✓</span></td></tr>
-                                    <tr><td><b>EXP-002</b></td><td>Bourbon Natural</td><td>La Esperanza</td><td>950 kg</td><td><span style="background: #FEF3C7; color: #92400E; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;">En proceso</span></td></tr>
-                                    <tr><td><b>EXP-003</b></td><td>Typica Lavado</td><td>Santa Rita</td><td>1,500 kg</td><td><span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;">Auténtico ✓</span></td></tr>
+                                    <tr><th>Folio</th><th>Variedad</th><th>Productor</th><th>Cantidad</th><th>Estado</th></tr>
+                                    ${if (cosechasStore.isEmpty()) {
+                                        "<tr><td colspan='5' style='text-align: center; color: #64748B; padding: 20px;'>No hay lotes registrados aún. Usa <b>Registrar Lote</b> en Gestión Agrícola para agregar el primero.</td></tr>"
+                                    } else {
+                                        cosechasStore.takeLast(5).joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.variedad}</td><td>${it.productorUsername}</td><td>${it.kilogramos} kg</td><td><span style='background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;'>Activo ✓</span></td></tr>" }
+                                    }}
                                 </table>
                             </div>
 
@@ -2174,20 +2211,64 @@ fun main() {
                     call.respondRedirect("/login")
                     return@get
                 }
+                val totalKgRegistered = cosechasStore.sumOf { it.kilogramos }.coerceAtLeast(100.0)
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Prorrateo de Ganancias & Motor de Precio Ético</h1>
-                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Cálculo transparente de ingresos por productor y costos con margen comercial digno.</p>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Prorrateo de Ganancias & Motor de Precio Ético (RN-W-07)</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Calculadora interactiva de costos operativos, ingreso digno familiar y precio mínimo justo por kilogramo.</p>
                     </div>
                     
-                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
-                        <h3 style="color: #1B4D3E; margin-top:0;">Simulador de Precio Ético por Kg</h3>
-                        <p style="font-size: 14px; color: #166534; line-height: 1.6;"><b>Costo Operativo Total:</b> $3,500.00 MXN<br>
-                        <b>Ingreso Digno Familiar Considerado:</b> $4,200.00 MXN<br>
-                        <b>Margen Comercial (15%):</b> Incluido</p>
-                        <hr style="border:0; border-top: 1px solid #BBF7D0; margin: 15px 0;">
-                        <p style="font-size: 20px; color: #1B4D3E; font-weight: bold;">Precio Mínimo Recomendado: $74.50 MXN / Kg</p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;">
+                        <div class="card">
+                            <h3 style="color: #2C1E16; margin-top:0;">🧮 Parámetros de Cálculo</h3>
+                            <div style="margin-bottom: 14px;">
+                                <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Costos Operativos Totales (Jornales, Insumos, Secado) (MXN):</label>
+                                <input type="number" id="costosOp" value="3500" oninput="calcularPrecioEtico()" />
+                            </div>
+                            <div style="margin-bottom: 14px;">
+                                <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Ingreso Digno Familiar Deseado (MXN):</label>
+                                <input type="number" id="ingresoDigno" value="4200" oninput="calcularPrecioEtico()" />
+                            </div>
+                            <div style="margin-bottom: 14px;">
+                                <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Kilogramos Totales de Café Disponibles (kg):</label>
+                                <input type="number" id="kgTotales" value="$totalKgRegistered" oninput="calcularPrecioEtico()" />
+                            </div>
+                        </div>
+
+                        <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                            <h3 style="color: #1B4D3E; margin-top:0;">📊 Resultado y Desglose Ético</h3>
+                            <p style="font-size: 14px; color: #166534; line-height: 1.8;">
+                                <b>Inversión Total Requerida:</b> <span id="resInversion">\$7,700.00 MXN</span><br>
+                                <b>Margen Comercial (15%):</b> <span id="resMargen">\$1,155.00 MXN</span><br>
+                                <b>Ingreso Total Estimado:</b> <span id="resTotal">\$8,855.00 MXN</span>
+                            </p>
+                            <hr style="border:0; border-top: 1px solid #BBF7D0; margin: 20px 0;">
+                            <p style="font-size: 14px; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px;">Precio Mínimo Recomendado por Kg:</p>
+                            <p id="resPrecioKg" style="font-size: 32px; color: #1B4D3E; font-weight: bold;">\$88.55 MXN / kg</p>
+                            <div style="margin-top: 20px;">
+                                <a href="/admin/download/contrato" class="btn">📥 Descargar Cotización en PDF</a>
+                            </div>
+                        </div>
                     </div>
+
+                    <script>
+                        function calcularPrecioEtico() {
+                            const costos = parseFloat(document.getElementById('costosOp').value) || 0;
+                            const digno = parseFloat(document.getElementById('ingresoDigno').value) || 0;
+                            const kg = parseFloat(document.getElementById('kgTotales').value) || 1;
+                            
+                            const inversion = costos + digno;
+                            const margen = inversion * 0.15;
+                            const totalVenta = inversion + margen;
+                            const precioKg = totalVenta / kg;
+                            
+                            document.getElementById('resInversion').innerText = '\$' + inversion.toLocaleString('es-MX', {minimumFractionDigits: 2}) + ' MXN';
+                            document.getElementById('resMargen').innerText = '\$' + margen.toLocaleString('es-MX', {minimumFractionDigits: 2}) + ' MXN';
+                            document.getElementById('resTotal').innerText = '\$' + totalVenta.toLocaleString('es-MX', {minimumFractionDigits: 2}) + ' MXN';
+                            document.getElementById('resPrecioKg').innerText = '\$' + precioKg.toFixed(2) + ' MXN / kg';
+                        }
+                        document.addEventListener("DOMContentLoaded", calcularPrecioEtico);
+                    </script>
                 """.trimIndent()
                 call.respondText(renderWebPage("Prorrateo y Precios", "/admin/financiero", session.name, content), ContentType.Text.Html)
             }
@@ -2221,10 +2302,21 @@ fun main() {
                     call.respondRedirect("/login")
                     return@get
                 }
+                if (alertasStore.isEmpty()) {
+                    alertasStore.add(
+                        AlertaClimatica(
+                            id = "ALERT-${System.currentTimeMillis()}",
+                            titulo = "⚠️ Alerta de Lluvia y Humedad Alta",
+                            mensaje = "Se detecta 84% de humedad ambiental en la sierra. Se recomienda proteger el café en camas africanas de secado.",
+                            tipo = "Climatica",
+                            fecha = "2026-11-27"
+                        )
+                    )
+                }
                 val totalKg = cosechasStore.sumOf { it.kilogramos }.coerceAtLeast(8450.0)
                 val content = """
-                    <h1>📊 Reportes Administrativos, KPIs y Documentación B2B (Secciones 3.3 & 3.9)</h1>
-                    <p>Supervisión de acopio, producción, variación mensual y repositorio de descarga de contratos y facturas.</p>
+                    <h1>📊 Reportes Administrativos, KPIs y Documentación (Secciones 3.3 & 3.9)</h1>
+                    <p>Supervisión de acopio, producción, variación mensual y repositorio de descarga de contratos y certificados oficiales.</p>
                     
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 25px;">
                         <div class="card" style="margin-bottom:0;">
@@ -2242,13 +2334,12 @@ fun main() {
                     </div>
 
                     <div class="card">
-                        <h3 style="color: #1B4D3E; margin-top:0;">📥 Exportación & Repositorio de Documentos B2B</h3>
-                        <p style="font-size: 13px; color: #64748B;">Descarga directa de documentación fiscal, contractual y técnica validada por transacciones.</p>
+                        <h3 style="color: #1B4D3E; margin-top:0;">📥 Exportación & Repositorio de Documentos</h3>
+                        <p style="font-size: 13px; color: #64748B;">Descarga directa de documentación oficial, contractual y técnica validada por transacciones.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 15px;">
                             <a href="/admin/reportes/csv" class="btn">📥 Descargar Reporte CSV / Excel</a>
-                            <a href="#" class="btn" style="background: #1B4D3E;" onclick="alert('Descargando Factura XML/PDF...'); return false;">📄 Descargar Factura (XML/PDF)</a>
-                            <a href="#" class="btn" style="background: #C67C4E;" onclick="alert('Descargando Contrato B2B PDF...'); return false;">📑 Descargar Contrato B2B</a>
-                            <a href="#" class="btn" style="background: #2563EB;" onclick="alert('Descargando Certificado de Origen...'); return false;">🏅 Descargar Certificado SCA</a>
+                            <a href="/admin/download/contrato" class="btn" style="background: #C67C4E;">📑 Descargar Contrato PDF</a>
+                            <a href="/admin/download/certificado" class="btn" style="background: #2563EB;">🏅 Descargar Certificado SCA</a>
                         </div>
                     </div>
 
