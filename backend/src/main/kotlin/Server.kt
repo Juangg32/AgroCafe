@@ -2050,7 +2050,7 @@ fun main() {
 
                 val content = """
                     <div style="margin-bottom: 20px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🏡 Gestión de Campo: Comunidades, Productores y Parcelas (RN-W-03)</h1>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🏡 Gestión de Campo: Comunidades, Productores y Parcelas</h1>
                         <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Registro de comunidades cafeteras, productores titulares y parcelas con coordenadas GPS, superficie, altitud y variedades cultivadas.</p>
                     </div>
 
@@ -2097,7 +2097,7 @@ fun main() {
                     </div>
 
                     <div class="card" style="background: #F8FAFC; border: 1px solid #CBD5E1;">
-                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Parcela y Productor (RN-W-03)</h3>
+                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Parcela y Productor</h3>
                         <form method="POST" action="/admin/parcelas/crear">
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
                                 <div>
@@ -2837,13 +2837,13 @@ fun main() {
 
                 val content = """
                     <div style="margin-bottom: 25px;">
-                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Cotizador Interactivo, Precio Ético (RN-W-07) & Prorrateo (RN-W-06)</h1>
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">💰 Cotizador Interactivo, Precio Ético & Prorrateo</h1>
                         <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Calcula al instante costos operativos detallados (jornales, insumos, transporte), margen comercial, precio mínimo ético por kg y descarga la cotización oficial en PDF.</p>
                     </div>
                     
                     <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; margin-bottom: 25px;">
                         <div class="card">
-                            <h3 style="color: #2C1E16; margin-top:0;">🧮 Parámetros de Cotización (RN-W-07)</h3>
+                            <h3 style="color: #2C1E16; margin-top:0;">🧮 Parámetros de Cotización</h3>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                                 <div>
                                     <label style="font-size: 12px; font-weight: bold; color: #2C1E16; display: block; margin-bottom: 6px;">Kilogramos a Cotizar (kg):</label>
@@ -2896,7 +2896,7 @@ fun main() {
                     </div>
 
                     <div class="card">
-                        <h3 style="margin-top: 0; color: #1B4D3E;">🤝 Prorrateo Comunitario Proporcional (RN-W-06)</h3>
+                        <h3 style="margin-top: 0; color: #1B4D3E;">🤝 Prorrateo Comunitario Proporcional</h3>
                         <p style="font-size: 13px; color: #64748B; margin-top: 4px;">Distribución proporcional basada en los kilogramos reales aportados en <b>Lotes y Cosecha</b> (Base de reparto: ${'$'}${String.format(java.util.Locale.US, "%,.2f", totalVentasMonto)} MXN).</p>
                         <table>
                             <tr><th>Productor</th><th>Kg Aportados</th><th>Participación (%)</th><th>Ingreso Correspondiente</th></tr>
