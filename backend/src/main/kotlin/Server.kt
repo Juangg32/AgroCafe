@@ -1059,10 +1059,10 @@ fun main() {
                                 <div class="card" style="margin-bottom: 0;">
                                     <h3 style="color: #1B4D3E; margin-top:0;">⚡ Accesos Rápidos</h3>
                                     <div style="display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 15px;">
-                                        <a href="/admin/lotes-crud" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🌱 Registrar Lote</a>
-                                        <a href="/admin/compradores-b2b" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">📑 Crear Contrato B2B</a>
-                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🏅 Emitir Certificado</a>
-                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #1B4D3E; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">📊 Generar Reporte</a>
+                                        <a href="/admin/lotes-crud" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🌱 Registrar Lote</a>
+                                        <a href="/admin/catalogo-b2b" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">☕ Catálogo de Café</a>
+                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">🏅 Emitir Certificado</a>
+                                        <a href="/admin/reportes" class="btn" style="background: #F1F5F9; color: #2C1E16; border: 1px solid #CBD5E1; text-align: left; padding: 12px 16px;">📊 Generar Reporte</a>
                                     </div>
                                 </div>
                             </div>
