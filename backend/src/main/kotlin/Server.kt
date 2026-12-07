@@ -2383,7 +2383,7 @@ fun main() {
                             <tr>
                                 <td><b>${session.name}</b> (Finca Ofelia)</td>
                                 <td>${session.email}</td>
-                                <td><span style='background: #E2E8F0; padding: 4px 10px; border-radius: 6px; font-weight: bold;'>Unificado (Contraseña / Google OAuth)</span></td>
+                                <td><span style='color: #285443; font-weight: bold;'>Unificado (Contraseña / Google OAuth)</span></td>
                                 <td><span style='color: #2D7D46; font-weight: bold;'>Activo (Super Admin)</span></td>
                             </tr>
                         </table>
@@ -2488,57 +2488,38 @@ fun main() {
             get("/admin/lotes-crud") {
                 val session = call.sessions.get<AgroUserSession>()
                 if (session == null) {
-                    call.respondRedirect("/login-google")
+                    call.respondRedirect("/login")
                     return@get
                 }
 
-                val html = """
-                    <!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>AgroCafé - CRUD de Lotes de Cosecha</title>
-                        <style>
-                            body { font-family: sans-serif; background: #F9F6F0; margin: 0; padding: 20px; color: #2C3E50; }
-                            .container { max-width: 950px; margin: 0 auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                            h1 { color: #1B4D3E; margin-top: 0; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                            th, td { padding: 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
-                            th { background: #1B4D3E; color: white; }
-                            .btn { background: #2D7D46; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
-                            input { width: 100%; padding: 10px; margin: 8px 0 16px 0; border: 1px solid #CBD5E1; border-radius: 8px; box-sizing: border-box; }
-                            .back { display: inline-block; margin-bottom: 20px; color: #2D7D46; text-decoration: none; font-weight: bold; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <a href="/" class="back">← Volver al Panel Principal</a>
-                            <h1>🌱 CRUD de Lotes de Cosecha (Protegido por Sesión)</h1>
-                            <p>Sesión activa: <b>${session.name}</b> (${session.email}) - Rol: <b>${session.role}</b></p>
-                            
-                            <div style="background: #F0FDF4; padding: 20px; border-radius: 12px; margin-top: 20px;">
-                                <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nuevo Lote de Cosecha (Dispara Correo SMTP)</h3>
-                                <form method="POST" action="/admin/lotes-crud/crear">
-                                    <label>Código o Nombre del Lote:</label>
-                                    <input type="text" name="codigo" placeholder="Ej. Lote Finca Ofelia Norte" required />
-                                    <label>Variedad de Café:</label>
-                                    <input type="text" name="variedad" placeholder="Ej. Caturra Especial" required />
-                                    <label>Kilogramos (Kg):</label>
-                                    <input type="number" name="kilogramos" placeholder="Ej. 120" required />
-                                    <button type="submit" class="btn">Registrar Lote y Notificar por Correo</button>
-                                </form>
-                            </div>
+                val content = """
+                    <div style="margin-bottom: 25px;">
+                        <h1 style="margin: 0; color: #2C1E16; font-size: 26px;">🌱 Gestión Agrícola - Lotes de Cosecha</h1>
+                        <p style="margin: 4px 0 0 0; color: #64748B; font-size: 14px;">Administrador activo: <b>${session.name}</b> (${session.email})</p>
+                    </div>
+                    
+                    <div class="card" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                        <h3 style="margin-top:0; color: #1B4D3E;">Registrar Nuevo Lote de Cosecha (Dispara Correo SMTP)</h3>
+                        <form method="POST" action="/admin/lotes-crud/crear">
+                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin-bottom: 6px;">Código o Nombre del Lote:</label>
+                            <input type="text" name="codigo" placeholder="Ej. Lote Finca Ofelia Norte" required />
+                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin: 12px 0 6px 0;">Variedad de Café:</label>
+                            <input type="text" name="variedad" placeholder="Ej. Caturra Especial" required />
+                            <label style="font-size: 12px; font-weight: bold; color: #1B4D3E; display: block; margin: 12px 0 6px 0;">Kilogramos (Kg):</label>
+                            <input type="number" name="kilogramos" placeholder="Ej. 120" required />
+                            <button type="submit" class="btn" style="margin-top: 15px;">Registrar Lote y Notificar por Correo</button>
+                        </form>
+                    </div>
 
-                            <h3 style="margin-top: 30px;">Lotes Registrados (${cosechasStore.size})</h3>
-                            <table>
-                                <tr><th>Código</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Fecha</th></tr>
-                                ${cosechasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} Kg</td><td>${it.fechaCorte}</td></tr>" }}
-                            </table>
-                        </div>
-                    </body>
-                    </html>
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #2C1E16;">Lotes Registrados (${cosechasStore.size})</h3>
+                        <table>
+                            <tr><th>Código</th><th>Productor</th><th>Variedad</th><th>Kilogramos</th><th>Fecha</th></tr>
+                            ${cosechasStore.joinToString("") { "<tr><td><b>${it.id}</b></td><td>${it.productorUsername}</td><td>${it.variedad}</td><td>${it.kilogramos} kg</td><td>${it.fechaCorte}</td></tr>" }}
+                        </table>
+                    </div>
                 """.trimIndent()
-                call.respondText(html, ContentType.Text.Html)
+                call.respondText(renderWebPage("Gestión Agrícola", "/admin/lotes-crud", session.name, content), ContentType.Text.Html)
             }
 
             post("/admin/lotes-crud/crear") {
